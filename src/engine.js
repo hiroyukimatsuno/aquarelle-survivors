@@ -1970,6 +1970,7 @@ export class AquarelleGame {
 
       if (curr < w.maxLevel) {
         const pairPassive = w.evolvesWith ? PASSIVES[w.evolvesWith] : null;
+        const pairOwned = !!(pairPassive && (this.player.passives[pairPassive.id] || 0) > 0);
         normalCandidates.push({
           kind: 'weapon',
           id: w.id,
@@ -1981,7 +1982,8 @@ export class AquarelleGame {
           isNew: curr === 0,
           isEvolution: false,
           description: w.levelDescs[curr] || w.description,
-          pairHint: pairPassive ? `極意ペア：${pairPassive.name}` : '',
+          pairOwned,
+          pairHint: pairPassive ? `極意ペア：${pairPassive.name}${pairOwned ? '（所持中 ★）' : ''}` : '',
         });
       }
     }
@@ -1990,6 +1992,7 @@ export class AquarelleGame {
       const curr = this.player.passives[pa.id] || 0;
       if (curr < pa.maxLevel) {
         const pairWeapon = Object.values(WEAPONS).find((w) => w.evolvesWith === pa.id);
+        const pairOwned = !!(pairWeapon && (this.player.weapons[pairWeapon.id] || 0) > 0);
         normalCandidates.push({
           kind: 'passive',
           id: pa.id,
@@ -2001,7 +2004,8 @@ export class AquarelleGame {
           isNew: curr === 0,
           isEvolution: false,
           description: pa.description,
-          pairHint: pairWeapon ? `極意ペア：${pairWeapon.name}` : '',
+          pairOwned,
+          pairHint: pairWeapon ? `極意ペア：${pairWeapon.name}${pairOwned ? '（所持中 ★）' : ''}` : '',
         });
       }
     }
@@ -2354,8 +2358,32 @@ export class AquarelleGame {
       drawYokaiEnemy(ctx, e, p, this.stamps, this.elapsed);
     }
 
-    // 8. プレイヤー本体（藍羽織と菅笠の旅の絵師）
+    // 8. プレイヤー本体（藍羽織と菅笠の旅の絵師）＋ 足元ミニHP＆縮地チャージ弧
     drawPainterPlayer(ctx, p, this.stamps, this.elapsed, this.slashSwing);
+    if (this.state === 'playing') {
+      // ダメージを受けているときのみ足元に繊細なミニHPバーを表示
+      if (p.hp < p.maxHp) {
+        const bw = 36;
+        const bh = 4;
+        const bx = p.x - bw / 2;
+        const by = p.y + p.radius + 10;
+        ctx.fillStyle = rgba(PALETTE.inkDeep, 0.26);
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = p.hp / p.maxHp < 0.3 ? PALETTE.vermilion : PALETTE.crimson;
+        ctx.fillRect(bx, by, bw * Math.max(0, p.hp / p.maxHp), bh);
+      }
+      // 縮地クールダウン中のみ繊細なチャージ弧を表示
+      if (p.dashCooldown > 0) {
+        const ready = 1 - p.dashCooldown / p.dashMaxCooldown;
+        ctx.save();
+        ctx.strokeStyle = rgba(PALETTE.ultramarine, 0.45);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ready);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
 
     // 9. 彩滴 / 極彩万華鏡（Pigment Orbs）
     if (p.weapons.pigment_orbs) {
@@ -2535,6 +2563,11 @@ export class AquarelleGame {
       ctx.fillRect(0, 0, this.width, this.height);
     }
 
+    // 17.5. 画面外インジケーター（宝箱・全回収の勾玉・ボスへの方向マーカー）
+    if (this.state === 'playing') {
+      this.renderOffscreenIndicators(ctx, camX, camY);
+    }
+
     // 18. フローティング仮想ジョイスティック（スマホ・タッチ/ドラッグ操作時の視覚ガイド）
     if (this.state === 'playing' && this.pointer.active) {
       const sx = this.pointer.startX;
@@ -2567,5 +2600,73 @@ export class AquarelleGame {
     }
 
     ctx.restore();
+  }
+
+  renderOffscreenIndicators(ctx, camX, camY) {
+    const targets = [];
+    for (const ch of this.chests) {
+      targets.push({ x: ch.x, y: ch.y, color: PALETTE.gold, label: '箱' });
+    }
+    for (const mg of this.magatamas) {
+      targets.push({ x: mg.x, y: mg.y, color: '#3DA67A', label: '玉' });
+    }
+    for (const e of this.enemies) {
+      if (e.isBoss) {
+        targets.push({ x: e.x, y: e.y, color: PALETTE.crimson, label: '妖' });
+      }
+    }
+
+    const padX = 28;
+    const padTop = 92;
+    const padBottom = 34;
+
+    for (const t of targets) {
+      const sx = t.x - camX;
+      const sy = t.y - camY;
+      if (sx >= 16 && sx <= this.width - 16 && sy >= 16 && sy <= this.height - 16) continue;
+
+      const cx = this.width / 2;
+      const cy = this.height / 2;
+      const angle = Math.atan2(sy - cy, sx - cx);
+      const halfW = this.width / 2 - padX;
+      const halfH = (this.height - padTop - padBottom) / 2;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const scale = Math.min(
+        Math.abs(cos) > 0.001 ? halfW / Math.abs(cos) : 9999,
+        Math.abs(sin) > 0.001 ? halfH / Math.abs(sin) : 9999
+      );
+      const ix = cx + cos * scale;
+      const iy = cy + sin * scale;
+
+      ctx.save();
+      ctx.translate(ix, iy);
+      ctx.fillStyle = rgba('#FAF6EC', 0.9);
+      ctx.strokeStyle = t.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 方向矢印
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.fillStyle = t.color;
+      ctx.beginPath();
+      ctx.moveTo(21, 0);
+      ctx.lineTo(13, -5);
+      ctx.lineTo(13, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = t.color;
+      ctx.font = '700 12px "Shippori Mincho", "Hiragino Mincho ProN", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(t.label, 0, 1);
+      ctx.restore();
+    }
   }
 }

@@ -27,15 +27,21 @@ const pauseModal = document.getElementById('pause-modal');
 const gameoverModal = document.getElementById('gameover-modal');
 const atelierModal = document.getElementById('atelier-modal');
 const galleryModal = document.getElementById('gallery-modal');
+const guideModal = document.getElementById('guide-modal');
 
 const btnStart = document.getElementById('btn-start');
 const btnAtelier = document.getElementById('btn-atelier');
 const btnGallery = document.getElementById('btn-gallery');
+const btnGuide = document.getElementById('btn-guide');
 const btnAtelierClose = document.getElementById('btn-atelier-close');
 const btnGalleryClose = document.getElementById('btn-gallery-close');
+const btnGuideClose = document.getElementById('btn-guide-close');
 const btnMute = document.getElementById('btn-mute');
 const btnPause = document.getElementById('btn-pause');
 const btnResume = document.getElementById('btn-resume');
+const btnPauseGuide = document.getElementById('btn-pause-guide');
+const btnPauseTitle = document.getElementById('btn-pause-title');
+const pauseSummary = document.getElementById('pause-summary');
 const btnChestClose = document.getElementById('btn-chest-close');
 const btnRetry = document.getElementById('btn-retry');
 const btnToTitle = document.getElementById('btn-to-title');
@@ -92,6 +98,9 @@ function lockUiConfirmBriefly(ms = 260) {
 }
 
 function getVisibleFocusableButtons() {
+  if (!guideModal.classList.contains('hidden')) {
+    return [btnGuideClose];
+  }
   if (!atelierModal.classList.contains('hidden')) {
     return [...Array.from(atelierGrid.querySelectorAll('.atelier-card:not(:disabled)')), btnAtelierClose];
   }
@@ -111,7 +120,7 @@ function getVisibleFocusableButtons() {
     return Array.from(cardContainer.querySelectorAll('.upgrade-card'));
   }
   if (!pauseModal.classList.contains('hidden')) {
-    return [btnResume];
+    return [btnResume, btnPauseGuide, btnPauseTitle];
   }
   if (!gameoverModal.classList.contains('hidden')) {
     return [btnRetry, btnToTitle, btnSaveGallery, btnDownloadArt].filter((el) => !el.disabled);
@@ -123,6 +132,7 @@ function getVisibleFocusableButtons() {
       btnAtelier,
       btnStart,
       btnGallery,
+      btnGuide,
     ];
   }
   return [];
@@ -139,6 +149,10 @@ function updateGamepadFocusHighlight() {
 }
 
 function handleUiCancel() {
+  if (!guideModal.classList.contains('hidden')) {
+    btnGuideClose.click();
+    return true;
+  }
   if (!atelierModal.classList.contains('hidden')) {
     btnAtelierClose.click();
     return true;
@@ -177,6 +191,7 @@ const game = new AquarelleGame(
 
       const xpPct = Math.max(0, Math.min(100, (data.xp / data.xpToNext) * 100));
       xpFill.style.width = `${xpPct}%`;
+      xpFill.classList.toggle('ready-pulse', xpPct >= 99.9);
       levelText.textContent = `Lv.${data.level}`;
       timerText.textContent = formatTime(data.elapsed);
       killsText.textContent = `${data.kills}`;
@@ -253,7 +268,7 @@ const game = new AquarelleGame(
           <div class="card-title">${choice.name}</div>
           <div class="card-en">${choice.en}</div>
           <p class="card-desc">${choice.description}</p>
-          ${choice.pairHint ? `<div class="card-pair">${choice.pairHint}</div>` : ''}
+          ${choice.pairHint ? `<div class="card-pair ${choice.pairOwned ? 'owned' : ''}">${choice.pairHint}</div>` : ''}
           <div class="card-kind">${kindLabel}</div>
         `;
         card.addEventListener('mouseenter', () => {
@@ -358,6 +373,7 @@ const game = new AquarelleGame(
       pauseModal.classList.toggle('hidden', !paused);
       uiFocusIndex = 0;
       if (paused) {
+        renderPauseSummary();
         lockUiConfirmBriefly(180);
         updateGamepadFocusHighlight();
       } else {
@@ -542,10 +558,41 @@ renderSelectors();
 uiFocusIndex = getVisibleFocusableButtons().indexOf(btnStart);
 if (uiFocusIndex >= 0) updateGamepadFocusHighlight();
 
+function renderPauseSummary() {
+  const p = game.player;
+  const rows = [];
+  rows.push(
+    `<div class="pause-summary-row"><span>画帖・筆勢</span><strong>第${game.pageNumber}紙 (${Math.round(game.canvasFill)}%) / 筆勢 +${game.pageBonusStacks * 12}%</strong></div>`
+  );
+
+  for (const [id, lv] of Object.entries(p.weapons)) {
+    const w = WEAPONS[id];
+    if (!w) continue;
+    const evolved = p.evolutions.has(id);
+    const pair = w.evolvesWith ? PASSIVES[w.evolvesWith] : null;
+    const pairHas = pair && (p.passives[pair.id] || 0) > 0;
+    const status = evolved
+      ? `★ 極意：${w.evolution.name}`
+      : `Lv.${lv}${pair ? `（ペア：${pair.name}${pairHas ? ' ✓' : ''}）` : ''}`;
+    rows.push(`<div class="pause-summary-row"><span>${w.icon} ${w.name}</span><strong>${status}</strong></div>`);
+  }
+
+  if (p.schools.size > 0) {
+    const names = Array.from(p.schools)
+      .map((id) => SCHOOLS[id]?.name)
+      .filter(Boolean)
+      .join(' / ');
+    rows.push(`<div class="pause-summary-row"><span>✦ 習得流派</span><strong>${names}</strong></div>`);
+  }
+
+  pauseSummary.innerHTML = rows.join('');
+}
+
 // 全UI共通のキーボードナビゲーション（矢印・WASD・Enter・Space・1〜3・Esc）
 window.addEventListener('keydown', (e) => {
   const modalActive =
     game.state !== 'playing' ||
+    !guideModal.classList.contains('hidden') ||
     !atelierModal.classList.contains('hidden') ||
     !galleryModal.classList.contains('hidden');
   if (!modalActive) return;
@@ -674,6 +721,36 @@ btnGalleryClose.addEventListener('click', () => {
   uiFocusIndex = getVisibleFocusableButtons().indexOf(btnStart);
   if (uiFocusIndex < 0) uiFocusIndex = 0;
   updateGamepadFocusHighlight();
+});
+
+function openGuideModal() {
+  guideModal.classList.remove('hidden');
+  uiFocusIndex = 0;
+  lockUiConfirmBriefly(180);
+  updateGamepadFocusHighlight();
+}
+
+btnGuide.addEventListener('click', openGuideModal);
+btnPauseGuide.addEventListener('click', openGuideModal);
+
+btnGuideClose.addEventListener('click', () => {
+  guideModal.classList.add('hidden');
+  document.querySelectorAll('.gp-focus').forEach((el) => el.classList.remove('gp-focus'));
+  uiFocusIndex = 0;
+  updateGamepadFocusHighlight();
+});
+
+btnPauseTitle.addEventListener('click', () => {
+  pauseModal.classList.add('hidden');
+  hud.classList.add('hidden');
+  audio.stopBgm();
+  game.state = 'title';
+  game.resetState();
+  titleScreen.classList.remove('hidden');
+  syncGoldDisplay();
+  renderSelectors();
+  uiFocusIndex = getVisibleFocusableButtons().indexOf(btnStart);
+  if (uiFocusIndex >= 0) updateGamepadFocusHighlight();
 });
 
 btnSaveGallery.addEventListener('click', () => {
