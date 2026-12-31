@@ -227,6 +227,7 @@ export class PigmentAlchemySystem {
 
     game.audio.playPurifyChime();
     game.screenShake = Math.max(game.screenShake, 5);
+    game.addCanvasFill?.(7);
   }
 
   // 混色反応の発動！
@@ -238,8 +239,9 @@ export class PigmentAlchemySystem {
     const r = recipe.radius * stats.areaMul * (hasAlchemist ? 1.35 : 1);
 
     // 永続キャンバスへ美しい混色の滲みを描き込む
-    game.worldPaint.paintSplash(x, y, r * 0.72, recipe.color, 0.3, 6);
-    game.worldPaint.paintSplash(x + 8, y - 6, r * 0.42, recipe.accent, 0.24, 4);
+    game.worldPaint.paintSplash(x, y, r * 0.66, recipe.color, 0.22, 5);
+    game.worldPaint.paintSplash(x + 8, y - 6, r * 0.38, recipe.accent, 0.18, 3);
+    game.addCanvasFill?.(4.5);
 
     // 近くの墨蝕も一気に浄化！
     this.paintOverBlight(x, y, r, 75, game);

@@ -404,17 +404,45 @@ body {
 
 .hud-center {
   text-align: center;
-  background: rgba(250, 246, 236, 0.72);
-  border: 1px solid rgba(30, 36, 48, 0.12);
-  padding: 6px 20px;
-  border-radius: 999px;
+  background: rgba(250, 246, 236, 0.78);
+  border: 1px solid rgba(30, 36, 48, 0.14);
+  padding: 5px 18px 7px;
+  border-radius: 14px;
   backdrop-filter: blur(4px);
 }
 
 #timer-text {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 600;
   letter-spacing: 0.1em;
+  line-height: 1.2;
+}
+
+.page-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  letter-spacing: 0.06em;
+}
+
+.page-bar {
+  width: 62px;
+  height: 5px;
+  background: rgba(30, 36, 48, 0.12);
+  border-radius: 99px;
+  overflow: hidden;
+  display: inline-block;
+}
+
+#page-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--ultramarine), var(--sakura), var(--gold));
+  transition: width 0.18s ease-out;
 }
 
 .hud-right {

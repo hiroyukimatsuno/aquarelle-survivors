@@ -344,4 +344,12 @@ export class AquarelleAudio {
     this.playTone(440.0, 0.85, 'triangle', 0.06, 0.12);
     this.playTone(659.25, 0.95, 'sine', 0.055, 0.2);
   }
+
+  // 一紙完成（落款）＆ 頁めくりの雅な和音
+  playPageComplete() {
+    const notes = [293.66, 369.99, 440.0, 587.33, 659.25, 880.0];
+    notes.forEach((f, idx) => {
+      this.playTone(f, 0.85, 'sine', 0.06, idx * 0.08);
+    });
+  }
 }

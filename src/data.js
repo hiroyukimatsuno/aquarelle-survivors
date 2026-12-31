@@ -468,64 +468,69 @@ export const ENEMY_TYPES = {
 export function getWaveConfig(elapsedSeconds) {
   if (elapsedSeconds < 20) {
     return {
-      spawnInterval: 0.9,
-      maxEnemies: 45,
+      spawnInterval: 0.65,
+      packSize: 2,
+      maxEnemies: 85,
       pool: [
         { type: 'ink_wisp', weight: 65 },
         { type: 'vermilion_ember', weight: 35 },
       ],
-      hpScale: 1.0,
+      hpScale: 0.92,
     };
   }
   if (elapsedSeconds < 55) {
     return {
-      spawnInterval: 0.7,
-      maxEnemies: 75,
+      spawnInterval: 0.54,
+      packSize: 3,
+      maxEnemies: 135,
       pool: [
         { type: 'ink_wisp', weight: 36 },
         { type: 'vermilion_ember', weight: 28 },
-        { type: 'moss_golem', weight: 18 },
-        { type: 'wisteria_moth', weight: 18 },
+        { type: 'moss_golem', weight: 16 },
+        { type: 'wisteria_moth', weight: 20 },
       ],
-      hpScale: 1.25,
+      hpScale: 1.15,
     };
   }
   if (elapsedSeconds < 115) {
     return {
-      spawnInterval: 0.5,
-      maxEnemies: 115,
+      spawnInterval: 0.44,
+      packSize: 4,
+      maxEnemies: 185,
       pool: [
         { type: 'ink_wisp', weight: 20 },
         { type: 'vermilion_ember', weight: 22 },
-        { type: 'moss_golem', weight: 20 },
-        { type: 'wisteria_moth', weight: 20 },
+        { type: 'moss_golem', weight: 18 },
+        { type: 'wisteria_moth', weight: 22 },
         { type: 'crimson_thorn', weight: 18 },
       ],
-      hpScale: 1.6,
+      hpScale: 1.48,
     };
   }
   if (elapsedSeconds < 190) {
     return {
-      spawnInterval: 0.38,
-      maxEnemies: 150,
+      spawnInterval: 0.36,
+      packSize: 4,
+      maxEnemies: 230,
       pool: [
-        { type: 'vermilion_ember', weight: 22 },
-        { type: 'moss_golem', weight: 22 },
+        { type: 'vermilion_ember', weight: 24 },
+        { type: 'moss_golem', weight: 20 },
         { type: 'wisteria_moth', weight: 26 },
         { type: 'crimson_thorn', weight: 30 },
       ],
-      hpScale: 2.1 + (elapsedSeconds - 115) * 0.012,
+      hpScale: 1.95 + (elapsedSeconds - 115) * 0.011,
     };
   }
   return {
     spawnInterval: 0.3,
-    maxEnemies: 185,
+    packSize: 5,
+    maxEnemies: 265,
     pool: [
-      { type: 'vermilion_ember', weight: 20 },
-      { type: 'moss_golem', weight: 24 },
+      { type: 'vermilion_ember', weight: 22 },
+      { type: 'moss_golem', weight: 22 },
       { type: 'wisteria_moth', weight: 26 },
       { type: 'crimson_thorn', weight: 30 },
     ],
-    hpScale: 3.0 + (elapsedSeconds - 190) * 0.018,
+    hpScale: 2.75 + (elapsedSeconds - 190) * 0.016,
   };
 }

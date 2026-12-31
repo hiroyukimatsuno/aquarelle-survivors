@@ -69,13 +69,18 @@ export class AquarelleGame {
     this.eliteTimer = 42;
     this.bossTimer = 110;
     this.blightTimer = 20;
-    this.formationTimer = 28;
+    this.formationTimer = 18;
     this.formationIndex = 0;
     this.rushActiveTimer = 0;
     this.magatamaTimer = 36;
     this.bossCount = 0;
     this.playerInBlight = false;
     this.moveMomentum = 0;
+    this.pageNumber = 1;
+    this.canvasFill = 0;
+    this.pageBonusStacks = 0;
+    this.pageFlipFlash = 0;
+    this.levelUpCooldown = 0;
     this.footstepTimer = 0;
     this.slashSwing = 0;
     this.hitStop = 0;
@@ -104,7 +109,7 @@ export class AquarelleGame {
       invuln: 0,
       level: 1,
       xp: 0,
-      xpToNext: 6,
+      xpToNext: 12,
       weapons: {
         [charDef.startWeapon]: 1,
       },
@@ -226,7 +231,8 @@ export class AquarelleGame {
       : { damageBonus: 0, cdMul: 1, xpMul: 1, magnetBonus: 0, speedMul: 1 };
     const jadeActive = this.alchemy.jadeBuffTimer > 0;
     const rapidDamage = sc.has('rapid_stroke') ? this.moveMomentum * 0.3 : 0;
-    const damageMul = 1 + (ch.damageBonus || 0) + (mb.damageBonus || 0) + rapidDamage + (p.fine_brush || 0) * 0.18;
+    const pageDamage = this.pageBonusStacks * 0.12;
+    const damageMul = 1 + (ch.damageBonus || 0) + (mb.damageBonus || 0) + rapidDamage + pageDamage + (p.fine_brush || 0) * 0.18;
     const cooldownMul = Math.max(
       0.32,
       Math.pow(0.89, p.spring_water || 0) *
@@ -391,7 +397,13 @@ export class AquarelleGame {
           this.update(dt);
         }
       } else {
-        if (this.state === 'paused' || this.state === 'levelup' || this.state === 'chest' || this.state === 'school') {
+        if (
+          this.state === 'paused' ||
+          this.state === 'levelup' ||
+          this.state === 'chest' ||
+          this.state === 'school' ||
+          this.state === 'page_complete'
+        ) {
           this.audio.setBgmState(this.selectedStageId, this.audio.bgmIntensity, true);
         }
         this.updateAmbient(dt);
@@ -418,7 +430,9 @@ export class AquarelleGame {
     if (this.rushActiveTimer > 0) this.rushActiveTimer = Math.max(0, this.rushActiveTimer - dt);
     if (this.screenShake > 0) this.screenShake = Math.max(0, this.screenShake - dt * 28);
     if (this.damageFlash > 0) this.damageFlash = Math.max(0, this.damageFlash - dt * 2.5);
+    if (this.pageFlipFlash > 0) this.pageFlipFlash = Math.max(0, this.pageFlipFlash - dt * 1.8);
     if (this.slashSwing > 0) this.slashSwing = Math.max(0, this.slashSwing - dt * 5.5);
+    if (this.levelUpCooldown > 0) this.levelUpCooldown = Math.max(0, this.levelUpCooldown - dt);
 
     this.updateAmbient(dt);
     const alchemyState = this.alchemy.update(dt, this);
@@ -439,6 +453,11 @@ export class AquarelleGame {
     const lerp = 1 - Math.exp(-8 * dt);
     this.camera.x += (this.player.x - this.camera.x) * lerp;
     this.camera.y += (this.player.y - this.camera.y) * lerp;
+
+    // 連続啓示防止クールダウンが明けたら、溜まっているレベルアップを静かに開く
+    if (this.state === 'playing' && this.levelUpCooldown <= 0 && this.player.xp >= this.player.xpToNext) {
+      this.processPendingLevelUp();
+    }
 
     this.emitHud();
   }
@@ -617,43 +636,49 @@ export class AquarelleGame {
     };
 
     if (pattern === 0) {
-      // 百鬼円陣（360度包囲）
-      const count = 14;
-      const rad = Math.min(this.width, this.height) * 0.44 + 80;
+      // 百鬼円陣（24体の360度大包囲網）
+      const count = 24;
+      const rad = Math.min(this.width, this.height) * 0.45 + 95;
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2;
         placeEnemy(i % 2 === 0 ? 'ink_wisp' : 'vermilion_ember', this.player.x + Math.cos(a) * rad, this.player.y + Math.sin(a) * rad);
       }
-      this.showBanner('百鬼円陣 — 包囲網を斬り拓け！');
+      this.showBanner('百鬼円陣 — 24体の大包囲網を斬り拓け！');
     } else if (pattern === 1) {
-      // 横一閃の百鬼行進
-      const rows = 6;
-      const halfW = this.width * 0.56 + 40;
+      // 横一閃の百鬼夜行（左右から24体の大波）
+      const rows = 8;
+      const halfW = this.width * 0.54 + 45;
       for (let i = 0; i < rows; i++) {
-        const oy = (i - (rows - 1) / 2) * 68;
-        const t = this.elapsed > 50 ? 'crimson_thorn' : 'wisteria_moth';
+        const oy = (i - (rows - 1) / 2) * 56;
+        const t = this.elapsed > 45 ? 'crimson_thorn' : 'wisteria_moth';
         placeEnemy(t, this.player.x - halfW, this.player.y + oy);
         placeEnemy(t, this.player.x + halfW, this.player.y + oy);
-      }
-      this.showBanner('百鬼夜行 — 左右より迫る彩影の波！');
-    } else {
-      // 四方鬼火陣
-      const corners = [
-        [-1, -1],
-        [1, -1],
-        [-1, 1],
-        [1, 1],
-      ];
-      for (const [cx, cy] of corners) {
-        for (let k = 0; k < 3; k++) {
-          placeEnemy(
-            k === 0 ? 'moss_golem' : 'vermilion_ember',
-            this.player.x + cx * (this.width * 0.48 + k * 28),
-            this.player.y + cy * (this.height * 0.48 + k * 22)
-          );
+        if (i % 2 === 0) {
+          placeEnemy('ink_wisp', this.player.x - halfW - 44, this.player.y + oy);
+          placeEnemy('ink_wisp', this.player.x + halfW + 44, this.player.y + oy);
         }
       }
-      this.showBanner('四方鬼火陣 — 縮地で駆け抜けよ！');
+      this.showBanner('百鬼夜行 — 左右より押し寄せる大群の波！');
+    } else {
+      // V字突撃隊（前方＆四方から24体の大襲来）
+      const dirA = Math.atan2(this.player.facingY || 0, this.player.facingX || 1);
+      const baseDist = Math.min(this.width, this.height) * 0.46 + 90;
+      for (let i = 0; i < 16; i++) {
+        const side = i % 2 === 0 ? 1 : -1;
+        const rank = Math.floor(i / 2);
+        const ang = dirA + side * (0.14 + rank * 0.11);
+        const dist = baseDist + rank * 26;
+        placeEnemy(
+          rank % 3 === 0 ? 'moss_golem' : 'vermilion_ember',
+          this.player.x + Math.cos(ang) * dist,
+          this.player.y + Math.sin(ang) * dist
+        );
+      }
+      for (let k = 0; k < 8; k++) {
+        const a = dirA + Math.PI + (k - 3.5) * 0.25;
+        placeEnemy('ink_wisp', this.player.x + Math.cos(a) * baseDist, this.player.y + Math.sin(a) * baseDist);
+      }
+      this.showBanner('百鬼突撃陣 — 縮地と混色で一掃せよ！');
     }
     this.audio.playBossBell();
   }
@@ -664,19 +689,26 @@ export class AquarelleGame {
 
     if (this.spawnTimer <= 0 && this.enemies.length < wave.maxEnemies) {
       this.spawnTimer = wave.spawnInterval;
-      const batch = this.elapsed > 90 ? 2 : 1;
-      for (let i = 0; i < batch; i++) {
-        const typeId = this.pickWeighted(wave.pool);
-        this.spawnEnemy(typeId, wave.hpScale, false);
+      const pack = wave.packSize || 2;
+      const clusterAngle = Math.random() * Math.PI * 2;
+      const clusterDist = Math.hypot(this.width, this.height) * 0.54 + 50;
+      const cx = this.player.x + Math.cos(clusterAngle) * clusterDist;
+      const cy = this.player.y + Math.sin(clusterAngle) * clusterDist;
+      const typeId = this.pickWeighted(wave.pool);
+
+      for (let i = 0; i < pack && this.enemies.length < wave.maxEnemies; i++) {
+        const ox = (Math.random() - 0.5) * 95;
+        const oy = (Math.random() - 0.5) * 95;
+        this.spawnEnemyAt(typeId, wave.hpScale, false, cx + ox, cy + oy);
       }
     }
 
     // エリート敵
     this.eliteTimer -= dt;
     if (this.eliteTimer <= 0) {
-      this.eliteTimer = 46;
+      this.eliteTimer = 44;
       const elitePool = this.elapsed < 65 ? 'moss_golem' : 'crimson_thorn';
-      this.spawnEnemy(elitePool, wave.hpScale * 2.8, true);
+      this.spawnEnemy(elitePool, wave.hpScale * 2.6, true);
       this.showBanner('金縁の大妖が現れた');
     }
 
@@ -701,10 +733,10 @@ export class AquarelleGame {
       this.alchemy.spawnBlight(bx, by, 76);
     }
 
-    // 百鬼の編隊ラッシュ（34秒ごと）
+    // 百鬼の編隊ラッシュ（24秒ごと）
     this.formationTimer -= dt;
     if (this.formationTimer <= 0) {
-      this.formationTimer = 34;
+      this.formationTimer = 24;
       this.spawnFormation(wave.hpScale);
     }
 
@@ -712,7 +744,7 @@ export class AquarelleGame {
     this.magatamaTimer -= dt;
     if (this.magatamaTimer <= 0) {
       const hasFortune = this.player.schools.has('gilded_fortune');
-      this.magatamaTimer = hasFortune ? 21 : 42;
+      this.magatamaTimer = hasFortune ? 21 : 40;
       const a = Math.random() * Math.PI * 2;
       const dist = 200 + Math.random() * 140;
       const mx = Math.max(100, Math.min(WORLD_SIZE - 100, this.player.x + Math.cos(a) * dist));
@@ -732,11 +764,17 @@ export class AquarelleGame {
   }
 
   spawnEnemy(typeId, hpScale, isElite) {
-    const def = ENEMY_TYPES[typeId];
     const angle = Math.random() * Math.PI * 2;
     const dist = Math.hypot(this.width, this.height) * 0.56 + 60;
-    const x = Math.max(70, Math.min(WORLD_SIZE - 70, this.player.x + Math.cos(angle) * dist));
-    const y = Math.max(70, Math.min(WORLD_SIZE - 70, this.player.y + Math.sin(angle) * dist));
+    const x = this.player.x + Math.cos(angle) * dist;
+    const y = this.player.y + Math.sin(angle) * dist;
+    this.spawnEnemyAt(typeId, hpScale, isElite, x, y);
+  }
+
+  spawnEnemyAt(typeId, hpScale, isElite, rawX, rawY) {
+    const def = ENEMY_TYPES[typeId];
+    const x = Math.max(70, Math.min(WORLD_SIZE - 70, rawX));
+    const y = Math.max(70, Math.min(WORLD_SIZE - 70, rawY));
 
     const maxHp = Math.round(def.hp * hpScale);
     this.enemies.push({
@@ -1506,13 +1544,15 @@ export class AquarelleGame {
   onEnemyKilled(e) {
     this.kills += 1;
 
-    // 永続水彩キャンバスに敵の顔料が滲み広がる！
-    const splashR = e.isBoss ? 115 : e.isElite ? 56 : e.radius * 1.65;
-    const splashAlpha = e.isBoss ? 0.36 : 0.26;
-    this.worldPaint.paintSplash(e.x, e.y, splashR, e.def.color, splashAlpha, e.isBoss ? 10 : 3);
+    // 永続水彩キャンバスに敵の顔料が繊細に滲み広がる（濁りすぎない透明度）
+    const splashR = e.isBoss ? 108 : e.isElite ? 52 : e.radius * 1.55;
+    const splashAlpha = e.isBoss ? 0.28 : 0.18;
+    this.worldPaint.paintSplash(e.x, e.y, splashR, e.def.color, splashAlpha, e.isBoss ? 8 : 2);
     if (e.isBoss || e.isElite) {
-      this.worldPaint.paintSplash(e.x + 12, e.y - 10, splashR * 0.65, PALETTE.gold, 0.28, 6);
+      this.worldPaint.paintSplash(e.x + 12, e.y - 10, splashR * 0.62, PALETTE.gold, 0.22, 5);
     }
+
+    this.addCanvasFill(e.isBoss ? 28 : e.isElite ? 9 : 1.35);
 
     // 倒した妖怪の属性顔料が湿った絵具として紙に残る（混色反応の起点！）
     const dropPigment =
@@ -1782,6 +1822,70 @@ export class AquarelleGame {
     if (this.state !== 'chest') return;
     this.state = 'playing';
     this.lastTime = performance.now();
+    this.levelUpCooldown = 5.5;
+    this.emitHud();
+  }
+
+  addCanvasFill(amount) {
+    if (this.state !== 'playing') return;
+    this.canvasFill = Math.min(100, this.canvasFill + amount);
+    if (this.canvasFill >= 100) {
+      this.triggerPageComplete();
+    }
+  }
+
+  triggerPageComplete() {
+    this.state = 'page_complete';
+    this.audio.playPageComplete();
+    const charDef = CHARACTERS[this.selectedCharacterId] || CHARACTERS.traveler;
+    const stageDef = STAGES[this.selectedStageId] || STAGES.spring;
+    const baseTitle = generateArtworkTitle(stageDef.name, charDef.name, this.alchemy.reactionCount, this.kills);
+    const title = `第${this.pageNumber}紙・${baseTitle}`;
+    const today = new Date().toLocaleDateString('ja-JP');
+    const artwork = this.worldPaint.exportArtworkDataURL(this.player.x, this.player.y, 1100, {
+      title,
+      sub: `${charDef.name}  /  ${today}`,
+    });
+
+    this.callbacks.onPageComplete?.({
+      pageNumber: this.pageNumber,
+      artworkTitle: title,
+      stageName: stageDef.name,
+      charName: charDef.name,
+      date: today,
+      elapsed: this.elapsed,
+      kills: this.kills,
+      reactions: this.alchemy.reactionCount,
+      level: this.player.level,
+      artworkUrl: artwork.pngUrl,
+      thumbUrl: artwork.thumbUrl,
+      nextBonusPct: (this.pageBonusStacks + 1) * 12,
+    });
+  }
+
+  turnToNextPage() {
+    if (this.state !== 'page_complete') return;
+    const stageDef = STAGES[this.selectedStageId] || STAGES.spring;
+    this.pageNumber += 1;
+    this.canvasFill = 0;
+    this.pageBonusStacks += 1;
+    this.pageFlipFlash = 1.0;
+
+    // まっさらな新しい白紙（和紙）へ頁をめくる！
+    this.worldPaint.resetLandscape(stageDef);
+    this.alchemy.wetPuddles = [];
+    this.alchemy.blights = [];
+
+    // 一紙完成のご褒美：HP 50%回復 ＋ 金泥 +30 ＋ 筆勢バフ
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp + Math.round(this.player.maxHp * 0.5));
+    if (this.meta) {
+      this.meta.awardGoldInk(30);
+    }
+
+    this.state = 'playing';
+    this.lastTime = performance.now();
+    this.levelUpCooldown = Math.max(this.levelUpCooldown, 2.5);
+    this.showBanner(`第${this.pageNumber}紙・新たなる白紙（筆勢 +${this.pageBonusStacks * 12}%）`);
     this.emitHud();
   }
 
@@ -1789,16 +1893,22 @@ export class AquarelleGame {
     const p = this.player;
     const stats = this.getStats();
     p.xp += amount * (stats.xpMul || 1);
-    if (p.xp >= p.xpToNext) {
-      p.xp -= p.xpToNext;
-      p.level += 1;
-      p.xpToNext = Math.round(6 + p.level * 5.2 + Math.pow(p.level, 1.32));
-      // Lv.4 と Lv.9 の節目で「流派開眼（アルカナ選択）」が発動！
-      if ((p.level === 4 || p.level === 9) && p.schools.size < Object.keys(SCHOOLS).length) {
-        this.openSchoolChoices();
-      } else {
-        this.openLevelUpChoices();
-      }
+    if (this.state === 'playing' && this.levelUpCooldown <= 0 && p.xp >= p.xpToNext) {
+      this.processPendingLevelUp();
+    }
+  }
+
+  processPendingLevelUp() {
+    const p = this.player;
+    if (p.xp < p.xpToNext) return;
+    p.xp -= p.xpToNext;
+    p.level += 1;
+    p.xpToNext = Math.round(12 + p.level * 10 + Math.pow(p.level, 1.58));
+    // Lv.4 と Lv.9 の節目で「流派開眼（アルカナ選択）」が発動！
+    if ((p.level === 4 || p.level === 9) && p.schools.size < Object.keys(SCHOOLS).length) {
+      this.openSchoolChoices();
+    } else {
+      this.openLevelUpChoices();
     }
   }
 
@@ -1828,6 +1938,7 @@ export class AquarelleGame {
     this.worldPaint.paintSplash(this.player.x, this.player.y, 110, school.color, 0.26, 7);
     this.state = 'playing';
     this.lastTime = performance.now();
+    this.levelUpCooldown = 5.5;
     this.emitHud();
   }
 
@@ -1930,6 +2041,7 @@ export class AquarelleGame {
     }
     this.state = 'playing';
     this.lastTime = performance.now();
+    this.levelUpCooldown = 5.5;
     this.emitHud();
   }
 
@@ -2009,6 +2121,9 @@ export class AquarelleGame {
       evolutions: Array.from(this.player.evolutions),
       schools: Array.from(this.player.schools),
       dashReadyRatio: 1 - this.player.dashCooldown / this.player.dashMaxCooldown,
+      pageNumber: this.pageNumber,
+      canvasFill: this.canvasFill,
+      pageBonusPct: this.pageBonusStacks * 12,
       reactions: this.alchemy.reactionCount,
       purifies: this.alchemy.purifyCount,
       jadeBuff: this.alchemy.jadeBuffTimer > 0,
@@ -2411,6 +2526,12 @@ export class AquarelleGame {
 
     if (this.damageFlash > 0) {
       ctx.fillStyle = rgba(PALETTE.vermilion, this.damageFlash * 0.22);
+      ctx.fillRect(0, 0, this.width, this.height);
+    }
+
+    // 頁めくり（新しい白紙へ切り替わる瞬間の柔らかな和紙光フラッシュ）
+    if (this.pageFlipFlash > 0) {
+      ctx.fillStyle = `rgba(251, 248, 241, ${this.pageFlipFlash * 0.85})`;
       ctx.fillRect(0, 0, this.width, this.height);
     }
 

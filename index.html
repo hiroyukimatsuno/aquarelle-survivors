@@ -66,6 +66,11 @@
 
         <div class="hud-center">
           <div id="timer-text">00:00</div>
+          <div class="page-progress" title="百鬼画帖：100%で一紙完成（落款・保存・白紙へ頁めくり）">
+            <span id="page-label">第1紙</span>
+            <span class="page-bar"><span id="page-fill"></span></span>
+            <span id="page-pct">0%</span>
+          </div>
         </div>
 
         <div class="hud-right">
@@ -114,6 +119,27 @@
         <p class="modal-subtitle">大妖を祓い、秘蔵の彩りを手に入れた</p>
         <div id="chest-rewards" class="chest-rewards"></div>
         <button id="btn-chest-close" class="btn-primary">筆に収める</button>
+      </div>
+    </div>
+
+    <!-- 百鬼画帖：一紙完成（落款＆頁めくり） -->
+    <div id="page-complete-modal" class="overlay hidden">
+      <div class="result-box">
+        <div class="scroll-kicker">SKETCHBOOK PAGE COMPLETE</div>
+        <h2 id="page-complete-title" class="modal-title">一紙完成 — 落款</h2>
+        <p id="page-complete-sub" class="modal-subtitle">
+          紙上に彩りが満ちました。作品を収蔵し、次の白紙へ頁をめくれます。
+        </p>
+        <div class="artwork-frame">
+          <img id="page-artwork-preview" alt="完成した水彩画" />
+          <div id="page-artwork-caption" class="artwork-caption">第一紙</div>
+        </div>
+        <div id="page-bonus-banner" class="gold-earned-banner">頁めくり特典：HP 50%回復・金泥 +30・筆勢 +12%</div>
+        <div class="result-actions">
+          <button id="btn-page-save-gallery" class="btn-secondary">My画廊に収蔵</button>
+          <button id="btn-page-download" class="btn-secondary">PNG保存</button>
+          <button id="btn-page-next" class="btn-primary">頁をめくる（次の白紙へ）</button>
+        </div>
       </div>
     </div>
 

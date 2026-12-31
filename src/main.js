@@ -12,6 +12,17 @@ const schoolCardContainer = document.getElementById('school-card-container');
 const schoolSubtitle = document.getElementById('school-subtitle');
 const chestModal = document.getElementById('chest-modal');
 const chestScrollEl = chestModal.querySelector('.chest-scroll');
+const pageCompleteModal = document.getElementById('page-complete-modal');
+const pageCompleteTitle = document.getElementById('page-complete-title');
+const pageArtworkPreview = document.getElementById('page-artwork-preview');
+const pageArtworkCaption = document.getElementById('page-artwork-caption');
+const pageBonusBanner = document.getElementById('page-bonus-banner');
+const btnPageSaveGallery = document.getElementById('btn-page-save-gallery');
+const btnPageDownload = document.getElementById('btn-page-download');
+const btnPageNext = document.getElementById('btn-page-next');
+const pageLabel = document.getElementById('page-label');
+const pageFill = document.getElementById('page-fill');
+const pagePct = document.getElementById('page-pct');
 const pauseModal = document.getElementById('pause-modal');
 const gameoverModal = document.getElementById('gameover-modal');
 const atelierModal = document.getElementById('atelier-modal');
@@ -68,6 +79,7 @@ const artworkPreview = document.getElementById('artwork-preview');
 
 let latestArtworkUrl = '';
 let latestResultData = null;
+let latestPageData = null;
 let uiFocusIndex = 0;
 let uiInputUnlockAt = 0;
 let selectedCharacterId = 'traveler';
@@ -85,6 +97,9 @@ function getVisibleFocusableButtons() {
   }
   if (!galleryModal.classList.contains('hidden')) {
     return [btnGalleryClose];
+  }
+  if (!pageCompleteModal.classList.contains('hidden')) {
+    return [btnPageNext, btnPageSaveGallery, btnPageDownload].filter((el) => !el.disabled);
   }
   if (!chestModal.classList.contains('hidden')) {
     return [btnChestClose];
@@ -188,6 +203,11 @@ const game = new AquarelleGame(
       const dashPct = Math.max(0, Math.min(100, (data.dashReadyRatio ?? 1) * 100));
       dashFill.style.width = `${dashPct}%`;
       dashWidget.classList.toggle('ready', dashPct >= 99.5);
+
+      const fillPct = Math.max(0, Math.min(100, Math.round(data.canvasFill || 0)));
+      pageLabel.textContent = `第${data.pageNumber || 1}紙`;
+      pageFill.style.width = `${fillPct}%`;
+      pagePct.textContent = `${fillPct}%`;
 
       renderLoadout(data.weapons, data.passives, data.evolutions || [], data.schools || []);
     },
@@ -315,6 +335,20 @@ const game = new AquarelleGame(
         }, idx * 170);
       });
       chestModal.classList.remove('hidden');
+      uiFocusIndex = 0;
+      lockUiConfirmBriefly(360);
+      updateGamepadFocusHighlight();
+    },
+
+    onPageComplete(pageData) {
+      latestPageData = pageData;
+      pageCompleteTitle.textContent = `第${pageData.pageNumber}紙 完成 — 落款`;
+      pageArtworkPreview.src = pageData.artworkUrl;
+      pageArtworkCaption.textContent = `${pageData.artworkTitle} — ${pageData.charName} / ${pageData.date}`;
+      pageBonusBanner.textContent = `頁めくり特典：HP 50%回復・金泥 +30・筆勢 +${pageData.nextBonusPct}%`;
+      btnPageSaveGallery.disabled = false;
+      btnPageSaveGallery.textContent = 'My画廊に収蔵';
+      pageCompleteModal.classList.remove('hidden');
       uiFocusIndex = 0;
       lockUiConfirmBriefly(360);
       updateGamepadFocusHighlight();
@@ -574,6 +608,40 @@ btnChestClose.addEventListener('click', () => {
   chestModal.classList.add('hidden');
   document.querySelectorAll('.gp-focus').forEach((el) => el.classList.remove('gp-focus'));
   game.closeChest();
+});
+
+btnPageSaveGallery.addEventListener('click', () => {
+  if (!latestPageData) return;
+  meta.saveArtwork({
+    title: latestPageData.artworkTitle,
+    date: latestPageData.date,
+    stageName: latestPageData.stageName,
+    charName: latestPageData.charName,
+    time: formatTime(latestPageData.elapsed || 0),
+    kills: latestPageData.kills || 0,
+    reactions: latestPageData.reactions || 0,
+    level: latestPageData.level || 1,
+    thumbUrl: latestPageData.thumbUrl || latestPageData.artworkUrl,
+  });
+  btnPageSaveGallery.disabled = true;
+  btnPageSaveGallery.textContent = 'My画廊に収蔵しました ✓';
+  uiFocusIndex = 0;
+  updateGamepadFocusHighlight();
+});
+
+btnPageDownload.addEventListener('click', () => {
+  if (!latestPageData?.artworkUrl) return;
+  const a = document.createElement('a');
+  a.href = latestPageData.artworkUrl;
+  a.download = `${latestPageData.artworkTitle || 'aquarelle-page'}.png`;
+  a.click();
+});
+
+btnPageNext.addEventListener('click', () => {
+  pageCompleteModal.classList.add('hidden');
+  document.querySelectorAll('.gp-focus').forEach((el) => el.classList.remove('gp-focus'));
+  syncGoldDisplay();
+  game.turnToNextPage();
 });
 
 btnAtelier.addEventListener('click', () => {
