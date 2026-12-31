@@ -1,13 +1,17 @@
 import { AquarelleAudio } from './audio.js';
 import { AquarelleGame } from './engine.js';
-import { CHARACTERS, PASSIVES, STAGES, WEAPONS } from './data.js';
+import { CHARACTERS, PASSIVES, SCHOOLS, STAGES, WEAPONS } from './data.js';
 import { ATELIER_UPGRADES, MetaProgression, getUpgradeCost } from './meta.js';
 
 const canvas = document.getElementById('game-canvas');
 const titleScreen = document.getElementById('title-screen');
 const hud = document.getElementById('hud');
 const levelupModal = document.getElementById('levelup-modal');
+const schoolModal = document.getElementById('school-modal');
+const schoolCardContainer = document.getElementById('school-card-container');
+const schoolSubtitle = document.getElementById('school-subtitle');
 const chestModal = document.getElementById('chest-modal');
+const chestScrollEl = chestModal.querySelector('.chest-scroll');
 const pauseModal = document.getElementById('pause-modal');
 const gameoverModal = document.getElementById('gameover-modal');
 const atelierModal = document.getElementById('atelier-modal');
@@ -79,6 +83,9 @@ function getVisibleFocusableButtons() {
   }
   if (!chestModal.classList.contains('hidden')) {
     return [btnChestClose];
+  }
+  if (!schoolModal.classList.contains('hidden')) {
+    return Array.from(schoolCardContainer.querySelectorAll('.school-card'));
   }
   if (!levelupModal.classList.contains('hidden')) {
     return Array.from(cardContainer.querySelectorAll('.upgrade-card'));
@@ -155,7 +162,7 @@ const game = new AquarelleGame(
       dashFill.style.width = `${dashPct}%`;
       dashWidget.classList.toggle('ready', dashPct >= 99.5);
 
-      renderLoadout(data.weapons, data.passives, data.evolutions || []);
+      renderLoadout(data.weapons, data.passives, data.evolutions || [], data.schools || []);
     },
 
     onGamepadStatus(connected) {
@@ -211,12 +218,47 @@ const game = new AquarelleGame(
       if (game.padInput.connected) updateGamepadFocusHighlight();
     },
 
-    onChestOpen(isBossChest, rewards) {
-      chestTitle.textContent = isBossChest ? '大妖の漆箱 — 極上の宝巻' : '漆箱開封 — 彩りの宝巻';
+    onSchoolOpen(level, choices) {
+      schoolSubtitle.textContent = `第 ${level} 筆の境地 — 画道を変える秘伝の流派を一つ選ぶ`;
+      schoolCardContainer.innerHTML = '';
+      choices.forEach((sc) => {
+        const card = document.createElement('button');
+        card.className = 'school-card';
+        card.style.setProperty('--card-accent', sc.color);
+        card.innerHTML = `
+          <div class="school-seal">${sc.seal}</div>
+          <div class="card-title">${sc.name}</div>
+          <div class="card-en">${sc.en}</div>
+          <p class="card-desc">${sc.description}</p>
+          <div class="card-kind">✦ 秘伝流派</div>
+        `;
+        card.addEventListener('click', () => {
+          schoolModal.classList.add('hidden');
+          document.querySelectorAll('.gp-focus').forEach((el) => el.classList.remove('gp-focus'));
+          game.applySchool(sc);
+        });
+        schoolCardContainer.appendChild(card);
+      });
+      schoolModal.classList.remove('hidden');
+      uiFocusIndex = 0;
+      if (game.padInput.connected) updateGamepadFocusHighlight();
+    },
+
+    onChestOpen(isBossChest, rewards, tier = 'normal') {
+      chestScrollEl.classList.toggle('jackpot', tier === 'jackpot');
+      chestTitle.textContent =
+        tier === 'jackpot'
+          ? '★ 極上大当たり — 五連宝巻 ★'
+          : tier === 'triple'
+            ? '大当たり — 三連宝巻'
+            : isBossChest
+              ? '大妖の漆箱 — 彩りの宝巻'
+              : '漆箱開封 — 彩りの宝巻';
       chestRewardsEl.innerHTML = '';
-      rewards.forEach((rw) => {
+      rewards.forEach((rw, idx) => {
         const el = document.createElement('div');
         el.className = 'chest-item';
+        el.style.opacity = '0';
         el.style.setProperty('--item-color', rw.color);
         el.innerHTML = `
           <div class="chest-item-badge">${rw.badge}</div>
@@ -225,6 +267,10 @@ const game = new AquarelleGame(
           <div class="chest-item-desc">${rw.description}</div>
         `;
         chestRewardsEl.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('reveal');
+          audio.playJackpotStep(idx);
+        }, idx * 170);
       });
       chestModal.classList.remove('hidden');
       uiFocusIndex = 0;
@@ -265,13 +311,22 @@ const game = new AquarelleGame(
 );
 
 let lastLoadoutSignature = '';
-function renderLoadout(weapons, passives, evolutions = []) {
-  const sig = JSON.stringify([weapons, passives, evolutions]);
+function renderLoadout(weapons, passives, evolutions = [], schools = []) {
+  const sig = JSON.stringify([weapons, passives, evolutions, schools]);
   if (sig === lastLoadoutSignature) return;
   lastLoadoutSignature = sig;
   const evSet = new Set(evolutions);
 
   loadoutBar.innerHTML = '';
+  for (const scId of schools) {
+    const def = SCHOOLS[scId];
+    if (!def) continue;
+    const pill = document.createElement('div');
+    pill.className = 'loadout-pill school';
+    pill.title = `${def.name}：${def.description}`;
+    pill.innerHTML = `<span class="pill-icon">${def.seal}</span><span class="pill-lv">流</span>`;
+    loadoutBar.appendChild(pill);
+  }
   for (const [id, lv] of Object.entries(weapons)) {
     const def = WEAPONS[id];
     if (!def) continue;
@@ -469,6 +524,7 @@ btnRetry.addEventListener('click', () => {
 btnToTitle.addEventListener('click', () => {
   gameoverModal.classList.add('hidden');
   hud.classList.add('hidden');
+  audio.stopBgm();
   game.state = 'title';
   game.resetState();
   titleScreen.classList.remove('hidden');

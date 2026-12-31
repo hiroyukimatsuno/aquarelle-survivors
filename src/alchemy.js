@@ -233,7 +233,9 @@ export class PigmentAlchemySystem {
   triggerReaction(recipe, x, y, game) {
     this.reactionCount += 1;
     const stats = game.getStats();
-    const r = recipe.radius * stats.areaMul;
+    const hasAlchemist = game.player.schools?.has('alchemy_master');
+    const dmgMul = stats.damageMul * (hasAlchemist ? 1.65 : 1);
+    const r = recipe.radius * stats.areaMul * (hasAlchemist ? 1.35 : 1);
 
     // 永続キャンバスへ美しい混色の滲みを描き込む
     game.worldPaint.paintSplash(x, y, r * 0.72, recipe.color, 0.3, 6);
@@ -254,9 +256,26 @@ export class PigmentAlchemySystem {
       maxLife: 1.25,
     });
 
+    // 混色極意流：混色反応のたびに周囲の妖3体へ紫電追撃！
+    if (hasAlchemist && game.enemies.length > 0) {
+      const near = [...game.enemies]
+        .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
+        .slice(0, 3);
+      const pts = [{ x, y }];
+      for (const target of near) {
+        if (Math.hypot(target.x - x, target.y - y) < 280) {
+          pts.push({ x: target.x, y: target.y });
+          game.damageEnemy(target, 48 * stats.damageMul, 0, 0, PALETTE.wisteria, true);
+        }
+      }
+      if (pts.length > 1) {
+        game.ribbons.push({ points: pts, life: 0.34, maxLife: 0.34, gold: true, evolved: true });
+      }
+    }
+
     if (recipe.id === 'violet_storm') {
       // 藍×朱：藤紫の大爆発＋短時間スタン
-      const dmg = 78 * stats.damageMul;
+      const dmg = 78 * dmgMul;
       for (const e of game.enemies) {
         const d = Math.hypot(e.x - x, e.y - y);
         if (d < r + e.radius) {

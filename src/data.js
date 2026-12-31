@@ -127,6 +127,57 @@ export const STAGES = {
   },
 };
 
+export const SCHOOLS = {
+  alchemy_master: {
+    id: 'alchemy_master',
+    name: '混色極意流',
+    en: 'Alchemist School',
+    seal: '混',
+    color: PALETTE.wisteria,
+    description: '混色反応の威力 +65%・範囲 +35%。反応発生時、近くの妖へ紫電が連鎖追撃する。',
+  },
+  mirage_dash: {
+    id: 'mirage_dash',
+    name: '縮地分身流',
+    en: 'Mirage Dash School',
+    seal: '影',
+    color: PALETTE.ultramarine,
+    description: '縮地の一筆クールダウン -35%。ダッシュ開始地点に3秒残る「墨分身」を生み自動斬撃する。',
+  },
+  blossom_crit: {
+    id: 'blossom_crit',
+    name: '花鳥風月流',
+    en: 'Blossom Crit School',
+    seal: '花',
+    color: PALETTE.crimson,
+    description: 'クリティカル率 +22%・倍率 2.4倍。クリティカル発生時に桜の花弁弾が自動飛翔する。',
+  },
+  gilded_fortune: {
+    id: 'gilded_fortune',
+    name: '金泥豪奢流',
+    en: 'Gilded Fortune School',
+    seal: '金',
+    color: PALETTE.gold,
+    description: '経験値 +35%・宝箱の5連ジャックポット率大幅上昇・全回収の勾玉の出現頻度2倍。',
+  },
+  heavy_ink: {
+    id: 'heavy_ink',
+    name: '水墨重厚流',
+    en: 'Heavy Ink School',
+    seal: '墨',
+    color: PALETTE.inkDeep,
+    description: '最大HP +45・ノックバック +50%。被弾時に周囲へ強力な墨波紋カウンターを放つ。',
+  },
+  rapid_stroke: {
+    id: 'rapid_stroke',
+    name: '連筆疾風流',
+    en: 'Rapid Stroke School',
+    seal: '風',
+    color: PALETTE.viridian,
+    description: 'すべてのクールダウン -20%・移動速度 +15%。移動し続けるほど攻撃威力が最大 +30%上昇。',
+  },
+};
+
 export const WEAPONS = {
   brush_slash: {
     id: 'brush_slash',
