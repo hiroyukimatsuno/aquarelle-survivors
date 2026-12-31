@@ -1198,12 +1198,12 @@ body {
   }
 
   .boss-bar-wrap {
-    top: 106px;
+    top: calc(138px + env(safe-area-inset-top));
     width: min(340px, 88vw);
   }
 
   #chapter-banner {
-    top: 118px;
+    top: calc(144px + env(safe-area-inset-top));
     font-size: 14px;
     padding: 6px 18px;
     max-width: 90vw;
