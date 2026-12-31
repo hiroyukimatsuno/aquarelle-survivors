@@ -8,6 +8,25 @@
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#F6F1E4" />
+    <meta
+      name="description"
+      content="和紙と水彩のにじみ、百鬼彩画の世界観で戦うアーティスティック・ヴァンサバライクアクションゲーム。戦場の軌跡はそのまま一枚の水彩画として残る。"
+    />
+    <meta property="og:title" content="水彩の残響 — Aquarelle Survivors" />
+    <meta
+      property="og:description"
+      content="絵師と四季の画題を選び、迫り来る百鬼の妖を大筆で祓え。水彩の混色反応と百鬼画帖が織りなす唯一無二のローグライトアクション。"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
     <title>水彩の残響 — Aquarelle Survivors</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -15,39 +34,71 @@
     <canvas id="game-canvas"></canvas>
     <canvas id="gl-canvas"></canvas>
 
-    <!-- タイトル画面 -->
+    <!-- タイトル画面（展覧会ポスター風パッケージ） -->
     <div id="title-screen" class="overlay">
       <div class="title-card">
-        <div class="title-kicker">Hyakki Watercolor Roguelite</div>
-        <h1 class="title-main">水彩の残響</h1>
-        <p class="title-sub">
-          絵師と四季の画題を選び、迫り来る百鬼の妖を大筆で祓え。<br />
-          戦いの軌跡はそのまま一枚の水彩絵巻として紙上に残る。
-        </p>
+        <div class="title-header">
+          <div class="title-seal" aria-hidden="true">彩</div>
+          <div class="title-kicker">HYAKKI WATERCOLOR ROGUELITE · VER 1.0</div>
+          <h1 class="title-main">水彩の残響</h1>
+          <div class="title-en-sub">Aquarelle Survivors</div>
+          <p class="title-sub">
+            絵師と四季の画題を選び、迫り来る百鬼の妖を大筆で祓え。<br />
+            戦いの軌跡はそのまま一枚の水彩画として和紙に残る。
+          </p>
+        </div>
         <div class="watercolor-divider"></div>
 
         <div class="selector-group">
-          <div class="selector-label">絵師を選ぶ</div>
+          <div class="selector-label">一、絵師を選ぶ</div>
           <div id="char-selector" class="char-selector"></div>
         </div>
 
         <div class="selector-group">
-          <div class="selector-label">四季の画題を選ぶ</div>
+          <div class="selector-label">二、四季の画題を選ぶ</div>
           <div id="stage-selector" class="stage-selector"></div>
         </div>
 
-        <div class="title-actions">
-          <button id="btn-atelier" class="btn-secondary">画室（金泥 <span id="title-gold-ink">0</span>）</button>
-          <button id="btn-start" class="btn-primary">筆をとる</button>
-          <button id="btn-gallery" class="btn-secondary">My画廊</button>
-          <button id="btn-codex" class="btn-secondary">百鬼図鑑</button>
-          <button id="btn-guide" class="btn-secondary">秘伝書</button>
+        <div class="title-cta-wrap">
+          <button id="btn-start" class="btn-primary btn-start-hero">筆をとる</button>
+          <div id="gamepad-badge" class="gamepad-badge hidden">🎮 コントローラー接続中</div>
         </div>
-        <div id="gamepad-badge" class="gamepad-badge hidden">🎮 コントローラー接続中</div>
-        <div class="controls-hint">
-          <span>移動：WASD / 矢印 / タッチ操作 / 🎮左スティック</span>
-          <span>縮地の一筆：Space / 右クリック / 画面ボタン / 🎮A・B・R</span>
-          <span>UI選択：矢印・Enter・1〜3 / 🎮十字・A・B</span>
+
+        <div class="title-sub-nav">
+          <button id="btn-atelier" class="nav-chip">
+            <span class="nav-chip-icon">🖌</span>
+            <span>画室</span>
+            <span class="nav-chip-meta">金泥 <strong id="title-gold-ink">0</strong></span>
+          </button>
+          <button id="btn-gallery" class="nav-chip">
+            <span class="nav-chip-icon">🖼</span>
+            <span>My画廊</span>
+            <span id="title-gallery-count" class="nav-chip-meta">0作品</span>
+          </button>
+          <button id="btn-codex" class="nav-chip">
+            <span class="nav-chip-icon">📖</span>
+            <span>百鬼図鑑</span>
+            <span id="title-codex-count" class="nav-chip-meta">0/16</span>
+          </button>
+          <button id="btn-guide" class="nav-chip">
+            <span class="nav-chip-icon">📜</span>
+            <span>秘伝書</span>
+            <span id="guide-new-badge" class="nav-chip-meta">遊び方</span>
+          </button>
+        </div>
+
+        <div class="title-footer">
+          <div class="controls-hint">
+            <span>移動：WASD / 矢印 / タッチ / 🎮左スティック</span>
+            <span>縮地の一筆：Space / 右クリック / 🎮A・B・R</span>
+          </div>
+          <div class="title-credits">
+            <span>Ver.1.0</span>
+            <span>·</span>
+            <a href="https://github.com/hiroyukimatsuno/aquarelle-survivors" target="_blank" rel="noopener noreferrer"
+              >GitHub</a
+            >
+          </div>
         </div>
       </div>
     </div>
@@ -160,56 +211,82 @@
       </div>
     </div>
 
-    <!-- 秘伝書（遊び方・混色レシピ・極意進化ペア） -->
+    <!-- 秘伝書（タブ式：遊び方・混色レシピ・極意進化ペア・画帖と流派） -->
     <div id="guide-modal" class="overlay hidden">
       <div class="meta-panel guide-panel">
+        <div class="scroll-kicker">HOW TO PLAY &amp; SECRETS</div>
         <h2 class="modal-title">秘伝書 — 遊び方と彩りの理</h2>
-        <p class="modal-subtitle">水彩の混色・極意進化・百鬼画帖の心得</p>
-        <div class="guide-grid">
-          <section class="guide-card">
-            <h3>1. 基本操作 ＆ 縮地の一筆</h3>
-            <ul>
-              <li><strong>移動</strong>：WASD / 矢印 / スマホ仮想スティック / 🎮左スティック</li>
-              <li><strong>縮地の一筆（無敵ダッシュ）</strong>：Space / 右クリック / 画面ボタン / 🎮A・B・R</li>
-              <li><strong>UI選択</strong>：矢印・Enter・1〜3キー / 🎮十字キー・A決定・B戻る</li>
-              <li>攻撃は自動発動。囲まれたら縮地の一筆で華麗にすり抜けましょう。</li>
-            </ul>
-          </section>
+        <div class="guide-tabs" role="tablist">
+          <button class="guide-tab active" data-tab="basics">一、基本と操作</button>
+          <button class="guide-tab" data-tab="alchemy">二、水彩の混色</button>
+          <button class="guide-tab" data-tab="evolution">三、極意進化</button>
+          <button class="guide-tab" data-tab="sketchbook">四、画帖と流派</button>
+        </div>
 
-          <section class="guide-card">
-            <h3>2. 水彩の混色反応（全6種）</h3>
-            <p class="guide-lead">異なる2色の「湿った絵具」が紙上で重なると強力な混色反応が発動します。</p>
-            <div class="recipe-list">
-              <div><span class="chip blue">藍</span>×<span class="chip red">朱</span> <strong>紫電の滲み</strong>（範囲爆発＆減速）</div>
-              <div><span class="chip blue">藍</span>×<span class="chip green">緑</span> <strong>碧流の渦</strong>（敵を中央へ吸引）</div>
-              <div><span class="chip red">朱</span>×<span class="chip gold">金</span> <strong>紅蓮の花火</strong>（8方向花弁弾）</div>
-              <div><span class="chip green">緑</span>×<span class="chip gold">金</span> <strong>翡翠の癒やし</strong>（HP回復＆5秒バフ）</div>
-              <div><span class="chip blue">藍</span>×<span class="chip gold">金</span> <strong>群青の星屑</strong>（大ノックバック波）</div>
-              <div><span class="chip red">朱</span>×<span class="chip green">緑</span> <strong>琥珀の薫風</strong>（継続ダメージ霧）</div>
+        <div class="guide-body">
+          <section class="guide-pane active" data-pane="basics">
+            <div class="guide-card">
+              <h3>基本の流れ</h3>
+              <ul>
+                <li><strong>攻撃は自動発動</strong>：移動に集中しながら、押し寄せる百鬼の妖を筆致で祓います。</li>
+                <li><strong>縮地の一筆（無敵ダッシュ）</strong>：囲まれたら <code>Space</code> / 右クリック / 画面ボタン / 🎮ボタンですり抜け！</li>
+                <li><strong>彩りの啓示</strong>：経験値の彩玉を集めてレベルアップ。矢印・<code>Enter</code>・<code>1〜3</code>キーや🎮<code>A</code>で素早く選べます。</li>
+                <li><strong>一時停止（筆休め）</strong>：<code>Esc</code> / 🎮<code>Start</code> でいつでも装備や極意ペアの進捗を確認できます。</li>
+              </ul>
+            </div>
+            <div class="guide-card">
+              <h3>操作一覧（PC / コントローラー / スマホ）</h3>
+              <ul>
+                <li><strong>移動</strong>：WASD・矢印キー ／ 左スティック・十字キー ／ 画面タッチ（仮想スティック）</li>
+                <li><strong>縮地の一筆</strong>：Space・Shift・右クリック ／ A・B・X・L・R ／ 右下ボタン</li>
+                <li><strong>UI操作</strong>：矢印・Enter・1〜3・Esc ／ 十字キー・A決定・B戻る</li>
+              </ul>
             </div>
           </section>
 
-          <section class="guide-card">
-            <h3>3. 極意進化ペア（Lv.5 ＋ 対応画材）</h3>
-            <div class="recipe-list">
-              <div>🖌 筆閃 ＋ 極上画筆 → <strong>龍墨・天翔筆閃</strong></div>
-              <div>💧 彩滴 ＋ 清水の水差し → <strong>極彩万華鏡</strong></div>
-              <div>🌸 花吹雪 ＋ 広げしパレット → <strong>百花繚乱・桜嵐</strong></div>
-              <div>🪷 滲みの池 ＋ 和紙の癒やし → <strong>極楽蓮華の沼</strong></div>
-              <div>⚡ 墨雷 ＋ 磁力の雫 → <strong>建御雷・金墨閃</strong></div>
-              <div>🌀 彩風の波紋 ＋ 軽やかな足取り → <strong>山水大波紋</strong></div>
+          <section class="guide-pane" data-pane="alchemy">
+            <div class="guide-card">
+              <h3>水彩の混色反応（全6レシピ）</h3>
+              <p class="guide-lead">武器や縮地・敵撃破で紙に残る「湿った絵具」の異なる2色が重なると、華やかな混色反応が発動します。</p>
+              <div class="recipe-list">
+                <div><span class="chip blue">藍</span>×<span class="chip red">朱</span> <strong>紫電の滲み</strong> — 藤紫の大爆発＆周囲の妖を減速</div>
+                <div><span class="chip blue">藍</span>×<span class="chip green">緑</span> <strong>碧流の渦</strong> — 水流の渦で妖を中央へ吸い寄せ継続ダメージ</div>
+                <div><span class="chip red">朱</span>×<span class="chip gold">金</span> <strong>紅蓮の花火</strong> — 全方位へ8枚の灼熱花弁弾が弾け飛ぶ</div>
+                <div><span class="chip green">緑</span>×<span class="chip gold">金</span> <strong>翡翠の癒やし</strong> — HP即時回復 ＋ 5秒間の移動＆攻撃速度バフ</div>
+                <div><span class="chip blue">藍</span>×<span class="chip gold">金</span> <strong>群青の星屑</strong> — 広範囲を吹き飛ばす大ノックバック波紋</div>
+                <div><span class="chip red">朱</span>×<span class="chip green">緑</span> <strong>琥珀の薫風</strong> — 範囲内の妖を溶かし続ける持続エリア</div>
+              </div>
             </div>
           </section>
 
-          <section class="guide-card">
-            <h3>4. 百鬼画帖 ＆ 墨蝕浄化 ＆ 流派</h3>
-            <ul>
-              <li><strong>百鬼画帖</strong>：上部の「第1紙」ゲージが100%になると一紙完成。作品を収蔵・保存し、まっさらな白紙へ頁をめくって永続バフ（筆勢+12%）を得ます。</li>
-              <li><strong>墨蝕の浄化</strong>：黒い呪いの染みを攻撃や縮地で塗り替えると「彩り浄化」で大量の彩玉を獲得！</li>
-              <li><strong>流派開眼</strong>：Lv.4・Lv.9の節目で戦法を変える秘伝流派を習得できます。</li>
-            </ul>
+          <section class="guide-pane" data-pane="evolution">
+            <div class="guide-card">
+              <h3>極意進化ペア（武器 Lv.5 ＋ 対応画材 Lv.1以上）</h3>
+              <p class="guide-lead">条件を満たすと、次のレベルアップや漆箱から金泥の「極意昇華」が出現します。</p>
+              <div class="recipe-list">
+                <div>🖌 <strong>筆閃</strong> ＋ 極上画筆 → <strong>龍墨・天翔筆閃</strong>（貫通する龍墨の斬撃波）</div>
+                <div>💧 <strong>彩滴</strong> ＋ 清水の水差し → <strong>極彩万華鏡</strong>（6連高速旋回雫）</div>
+                <div>🌸 <strong>花吹雪</strong> ＋ 広げしパレット → <strong>百花繚乱・桜嵐</strong>（7枚連射＋命中時分裂）</div>
+                <div>🪷 <strong>滲みの池</strong> ＋ 和紙の癒やし → <strong>極楽蓮華の沼</strong>（大範囲継続ダメージ＋回復）</div>
+                <div>⚡ <strong>墨雷</strong> ＋ 磁力の雫 → <strong>建御雷・金墨閃</strong>（12体連鎖＋雷紋爆発）</div>
+                <div>🌀 <strong>彩風の波紋</strong> ＋ 軽やかな足取り → <strong>山水大波紋</strong>（3連極彩大波紋）</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="guide-pane" data-pane="sketchbook">
+            <div class="guide-card">
+              <h3>百鬼画帖・墨蝕浄化・流派開眼</h3>
+              <ul>
+                <li><strong>百鬼画帖（一紙完成＆頁めくり）</strong>：上部中央の「第1紙」ゲージが100%になると一紙完成。作品をMy画廊へ収蔵・PNG保存し、まっさらな白紙へ頁をめくるごとに <strong>HP 50%回復・金泥+30・筆勢（全威力+12%累積）</strong> を獲得！</li>
+                <li><strong>墨蝕の彩り浄化</strong>：紙を黒く蝕む呪いの染みを攻撃や縮地で塗り替えると「✦ 彩り浄化」が発動し、大量の彩玉を獲得できます。</li>
+                <li><strong>流派開眼</strong>：Lv.4・Lv.9の節目で戦法を劇的に変える全6種の秘伝流派を習得できます。</li>
+                <li><strong>季節の最終大ボス</strong>：第2幕以降に現れる季節固有の大妖を封じると「大団円 — 絵巻完成」を迎えます。</li>
+              </ul>
+            </div>
           </section>
         </div>
+
         <button id="btn-guide-close" class="btn-primary">秘伝書を閉じる</button>
       </div>
     </div>

@@ -63,6 +63,11 @@ const btnToTitle = document.getElementById('btn-to-title');
 const btnSaveGallery = document.getElementById('btn-save-gallery');
 const btnDownloadArt = document.getElementById('btn-download-art');
 const titleGoldInk = document.getElementById('title-gold-ink');
+const titleGalleryCount = document.getElementById('title-gallery-count');
+const titleCodexCount = document.getElementById('title-codex-count');
+const guideNewBadge = document.getElementById('guide-new-badge');
+const guideTabs = Array.from(document.querySelectorAll('.guide-tab'));
+const guidePanes = Array.from(document.querySelectorAll('.guide-pane'));
 const atelierGoldInk = document.getElementById('atelier-gold-ink');
 const atelierGrid = document.getElementById('atelier-grid');
 const galleryGrid = document.getElementById('gallery-grid');
@@ -115,7 +120,7 @@ function lockUiConfirmBriefly(ms = 260) {
 
 function getVisibleFocusableButtons() {
   if (!guideModal.classList.contains('hidden')) {
-    return [btnGuideClose];
+    return [...guideTabs, btnGuideClose];
   }
   if (!codexModal.classList.contains('hidden')) {
     return [btnCodexClose];
@@ -151,8 +156,8 @@ function getVisibleFocusableButtons() {
     return [
       ...Array.from(charSelector.querySelectorAll('.char-option')),
       ...Array.from(stageSelector.querySelectorAll('.stage-option')),
-      btnAtelier,
       btnStart,
+      btnAtelier,
       btnGallery,
       btnCodex,
       btnGuide,
@@ -496,7 +501,29 @@ function renderLoadout(weapons, passives, evolutions = [], schools = []) {
 function syncGoldDisplay() {
   titleGoldInk.textContent = String(meta.data.goldInk);
   atelierGoldInk.textContent = String(meta.data.goldInk);
+  const gCount = meta.data.gallery?.length || 0;
+  if (titleGalleryCount) titleGalleryCount.textContent = `${gCount}作品`;
+  const seenE = meta.data.codex?.enemies?.length || 0;
+  const seenR = meta.data.codex?.recipes?.length || 0;
+  const totalCodex = Object.keys(ENEMY_TYPES).length + Object.keys(ALCHEMY_RECIPES).length;
+  if (titleCodexCount) titleCodexCount.textContent = `${seenE + seenR}/${totalCodex}`;
+  if (guideNewBadge) {
+    const isFresh = meta.data.goldInk === 0 && seenE === 0;
+    guideNewBadge.textContent = isFresh ? '初回おすすめ' : '遊び方';
+    guideNewBadge.classList.toggle('highlight', isFresh);
+  }
 }
+
+function selectGuideTab(tabId) {
+  guideTabs.forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === tabId));
+  guidePanes.forEach((pane) => pane.classList.toggle('active', pane.dataset.pane === tabId));
+}
+
+guideTabs.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    selectGuideTab(btn.dataset.tab);
+  });
+});
 
 function renderSelectors() {
   charSelector.innerHTML = '';
@@ -814,8 +841,10 @@ btnGalleryClose.addEventListener('click', () => {
 });
 
 function openGuideModal() {
+  selectGuideTab('basics');
   guideModal.classList.remove('hidden');
-  uiFocusIndex = 0;
+  guideModal.querySelector('.meta-panel').scrollTop = 0;
+  uiFocusIndex = guideTabs.length; // 「秘伝書を閉じる」に初期フォーカス（矢印でタブ切替可能）
   lockUiConfirmBriefly(180);
   updateGamepadFocusHighlight();
 }
