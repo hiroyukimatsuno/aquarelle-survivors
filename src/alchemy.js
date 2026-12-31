@@ -228,7 +228,7 @@ export class PigmentAlchemySystem {
     game.audio.playPurifyChime();
     game.screenShake = Math.max(game.screenShake, 5);
     game.spawnGoldFlakes?.(blight.x, blight.y, 12);
-    game.addCanvasFill?.(7);
+    game.addCanvasFill?.(2.2);
   }
 
   // 混色反応の発動！
@@ -239,14 +239,14 @@ export class PigmentAlchemySystem {
     const dmgMul = stats.damageMul * (hasAlchemist ? 1.65 : 1);
     const r = recipe.radius * stats.areaMul * (hasAlchemist ? 1.35 : 1);
 
-    // 永続キャンバスへ美しい混色の滲みを描き込む
-    game.worldPaint.paintSplash(x, y, r * 0.66, recipe.color, 0.22, 5);
-    game.worldPaint.paintSplash(x + 8, y - 6, r * 0.38, recipe.accent, 0.18, 3);
+    // 永続キャンバスへ美しい混色の滲みを描き込む（2分間戦っても濁らない繊細な透明度）
+    game.worldPaint.paintSplash(x, y, r * 0.62, recipe.color, 0.15, 4);
+    game.worldPaint.paintSplash(x + 8, y - 6, r * 0.36, recipe.accent, 0.12, 3);
     game.spawnGoldFlakes?.(x, y, 8);
     game.triggerRippleAtWorld?.(x, y, 0.95);
     game.meta?.recordRecipe?.(recipe.id);
     game.audio.playHarmonicHit?.(this.reactionCount);
-    game.addCanvasFill?.(4.5);
+    game.addCanvasFill?.(1.1);
 
     // 近くの墨蝕も一気に浄化！
     this.paintOverBlight(x, y, r, 75, game);

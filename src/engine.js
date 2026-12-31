@@ -139,7 +139,7 @@ export class AquarelleGame {
       invuln: 0,
       level: 1,
       xp: 0,
-      xpToNext: 12,
+      xpToNext: 28,
       weapons: {
         [charDef.startWeapon]: 1,
       },
@@ -1016,7 +1016,7 @@ export class AquarelleGame {
     const baseAngle = Math.atan2(this.player.facingY, this.player.facingX);
     const radius = (evolved ? 175 : 92 + lv * 12) * stats.areaMul;
     const arcSpan = Math.PI * (evolved ? 1.05 : 0.72 + (lv >= 2 ? 0.14 : 0));
-    const dmg = (evolved ? 98 : 24 + lv * 10) * stats.damageMul;
+    const dmg = (evolved ? 105 : 28 + lv * 11) * stats.damageMul;
     const directions = evolved || lv >= 3 ? [baseAngle, baseAngle + Math.PI] : [baseAngle];
 
     this.slashSwing = 1.0;
@@ -1082,7 +1082,7 @@ export class AquarelleGame {
   firePetalScatter(lv, stats, evolved = false) {
     const count = evolved ? 7 : lv === 1 ? 2 : lv === 2 ? 3 : lv === 3 ? 3 : lv === 4 ? 4 : 5;
     const pierce = evolved ? 4 : lv >= 5 ? 3 : lv >= 3 ? 2 : 1;
-    const dmg = (evolved ? 48 : 15 + lv * 6) * stats.damageMul;
+    const dmg = (evolved ? 52 : 18 + lv * 6) * stats.damageMul;
 
     const sorted = [...this.enemies].sort(
       (a, b) =>
@@ -1153,7 +1153,7 @@ export class AquarelleGame {
   fireInkRibbon(lv, stats, evolved = false) {
     if (this.enemies.length === 0) return;
     const chains = evolved ? 12 : lv === 1 ? 3 : lv === 2 ? 4 : lv === 3 ? 4 : lv === 4 ? 5 : 7;
-    const dmg = (evolved ? 86 : 26 + lv * 10) * stats.damageMul;
+    const dmg = (evolved ? 92 : 30 + lv * 11) * stats.damageMul;
     const maxRange = (evolved ? 460 : 360) * stats.areaMul;
 
     const hitSet = new Set();
@@ -1661,26 +1661,26 @@ export class AquarelleGame {
   onEnemyKilled(e) {
     this.kills += 1;
 
-    // 水彩の「じわっと滲んで乾く」アニメーション（完了時に永続キャンバスへ定着！）
-    const splashR = e.isBoss ? 108 : e.isElite ? 52 : e.radius * 1.55;
-    const splashAlpha = e.isBoss ? 0.28 : 0.18;
+    // 水彩の「じわっと滲んで乾く」アニメーション（2分間じっくり描いても濁らない繊細な透明度）
+    const splashR = e.isBoss ? 104 : e.isElite ? 50 : e.radius * 1.48;
+    const splashAlpha = e.isBoss ? 0.22 : 0.12;
     this.spreadingBlooms.push({
       x: e.x,
       y: e.y,
       targetRadius: splashR,
       color: e.def.color,
       alpha: splashAlpha,
-      splatters: e.isBoss ? 8 : 2,
+      splatters: e.isBoss ? 7 : 2,
       life: 0.38,
       maxLife: 0.38,
       seed: Math.floor(Math.random() * 10000),
     });
     if (e.isBoss || e.isElite) {
       this.spawnGoldFlakes(e.x, e.y, e.isBoss ? 22 : 9);
-      this.worldPaint.paintSplash(e.x + 12, e.y - 10, splashR * 0.62, PALETTE.gold, 0.22, 5);
+      this.worldPaint.paintSplash(e.x + 12, e.y - 10, splashR * 0.6, PALETTE.gold, 0.16, 4);
     }
 
-    this.addCanvasFill(e.isBoss ? 28 : e.isElite ? 9 : 1.35);
+    this.addCanvasFill(e.isBoss ? 18 : e.isElite ? 3.5 : 0.28);
 
     // 倒した妖怪の属性顔料が湿った絵具として紙に残る（混色反応の起点！）
     const dropPigment =
@@ -1958,13 +1958,15 @@ export class AquarelleGame {
     if (this.state !== 'chest') return;
     this.state = 'playing';
     this.lastTime = performance.now();
-    this.levelUpCooldown = 5.5;
+    this.levelUpCooldown = 10.0;
     this.emitHud();
   }
 
   addCanvasFill(amount) {
     if (this.state !== 'playing') return;
-    this.canvasFill = Math.min(100, this.canvasFill + amount);
+    // 第2紙以降は敵密度が上がるため、1紙あたり約2分のペースを保つようスケール調整
+    const pageScale = 1 + (this.pageNumber - 1) * 0.35;
+    this.canvasFill = Math.min(100, this.canvasFill + amount / pageScale);
     if (this.canvasFill >= 100) {
       this.triggerPageComplete();
     }
@@ -2039,7 +2041,8 @@ export class AquarelleGame {
     if (p.xp < p.xpToNext) return;
     p.xp -= p.xpToNext;
     p.level += 1;
-    p.xpToNext = Math.round(12 + p.level * 10 + Math.pow(p.level, 1.58));
+    // 黄金リズムの経験値カーブ（序盤12-15秒→以降25-35秒ごとの爽快な無双ペース）
+    p.xpToNext = Math.round(28 + p.level * 26 + Math.pow(p.level, 1.95) * 4.5);
     // Lv.4 と Lv.9 の節目で「流派開眼（アルカナ選択）」が発動！
     if ((p.level === 4 || p.level === 9) && p.schools.size < Object.keys(SCHOOLS).length) {
       this.openSchoolChoices();
@@ -2074,7 +2077,7 @@ export class AquarelleGame {
     this.worldPaint.paintSplash(this.player.x, this.player.y, 110, school.color, 0.26, 7);
     this.state = 'playing';
     this.lastTime = performance.now();
-    this.levelUpCooldown = 5.5;
+    this.levelUpCooldown = 10.0;
     this.emitHud();
   }
 
@@ -2181,7 +2184,7 @@ export class AquarelleGame {
     }
     this.state = 'playing';
     this.lastTime = performance.now();
-    this.levelUpCooldown = 5.5;
+    this.levelUpCooldown = 10.0;
     this.emitHud();
   }
 
