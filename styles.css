@@ -648,7 +648,7 @@ body {
 .onboarding-tip {
   position: fixed;
   left: 50%;
-  bottom: calc(26px + env(safe-area-inset-bottom));
+  bottom: calc(76px + env(safe-area-inset-bottom));
   transform: translateX(-50%) translateY(10px);
   max-width: min(560px, 86vw);
   text-align: center;
