@@ -833,9 +833,9 @@ btnGuideClose.addEventListener('click', () => {
 btnCodex.addEventListener('click', () => {
   renderCodex();
   codexModal.classList.remove('hidden');
+  codexModal.querySelector('.meta-panel').scrollTop = 0;
   uiFocusIndex = 0;
   lockUiConfirmBriefly(180);
-  updateGamepadFocusHighlight();
 });
 
 btnCodexClose.addEventListener('click', () => {
