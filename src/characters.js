@@ -21,6 +21,12 @@ export function drawPainterPlayer(ctx, p, stamps, elapsed, slashSwing = 0) {
   ctx.save();
   ctx.translate(p.x, p.y);
 
+  // 0. 柔らかな水彩の接地影（立体感と紙面への馴染み）
+  ctx.fillStyle = rgba(PALETTE.inkDeep, 0.14);
+  ctx.beginPath();
+  ctx.ellipse(2, r * 0.72, r * 1.05, r * 0.45, 0, 0, Math.PI * 2);
+  ctx.fill();
+
   // 1. 足元の淡いオーラ（水彩の滲み）
   const aura = stamps.getStamp(brushCol, 0, 32, {
     alpha: 0.32,
@@ -156,6 +162,12 @@ export function drawYokaiEnemy(ctx, e, player, stamps, elapsed) {
   ctx.save();
   ctx.translate(e.x, e.y);
 
+  // 0. 淡い水彩の接地影
+  ctx.fillStyle = rgba(PALETTE.inkDeep, e.isBoss ? 0.2 : 0.13);
+  ctx.beginPath();
+  ctx.ellipse(2, r * 0.78, r * 0.96, r * 0.42, 0, 0, Math.PI * 2);
+  ctx.fill();
+
   // エリート・ボスの金泥光背
   if (e.isElite || e.isBoss) {
     ctx.save();
@@ -195,6 +207,28 @@ export function drawYokaiEnemy(ctx, e, player, stamps, elapsed) {
     default:
       drawInkFox(ctx, r, lookA, e, stamps, elapsed);
       break;
+  }
+
+  // 被弾時の一瞬の朱色筆傷フラッシュ（斬撃の手応え演出）
+  if (e.hitFlash > 0) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, e.hitFlash * 7);
+    ctx.rotate(e.hitSlashAngle || 0.4);
+    ctx.strokeStyle = PALETTE.paperBase;
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.9, 0);
+    ctx.lineTo(r * 0.9, 0);
+    ctx.stroke();
+
+    ctx.strokeStyle = rgba(PALETTE.vermilion, 0.85);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.75, -1.5);
+    ctx.lineTo(r * 0.75, 1.5);
+    ctx.stroke();
+    ctx.restore();
   }
 
   // ボス・エリートのHPバー

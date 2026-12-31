@@ -227,6 +227,7 @@ export class PigmentAlchemySystem {
 
     game.audio.playPurifyChime();
     game.screenShake = Math.max(game.screenShake, 5);
+    game.spawnGoldFlakes?.(blight.x, blight.y, 12);
     game.addCanvasFill?.(7);
   }
 
@@ -241,6 +242,7 @@ export class PigmentAlchemySystem {
     // 永続キャンバスへ美しい混色の滲みを描き込む
     game.worldPaint.paintSplash(x, y, r * 0.66, recipe.color, 0.22, 5);
     game.worldPaint.paintSplash(x + 8, y - 6, r * 0.38, recipe.accent, 0.18, 3);
+    game.spawnGoldFlakes?.(x, y, 8);
     game.addCanvasFill?.(4.5);
 
     // 近くの墨蝕も一気に浄化！

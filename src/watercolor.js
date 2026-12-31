@@ -324,6 +324,111 @@ export class WorldPaintLayer {
       }
     }
 
+    // 2.5. 季節別の日本画モチーフ（初回生成のみなので60fps負荷ゼロ）
+    const stageId = stageConfig?.id || 'spring';
+    ctx.save();
+    if (stageId === 'spring') {
+      // 淡墨の桜枝と花房
+      for (let i = 0; i < 14; i++) {
+        const bx = 90 + rand() * (w - 180);
+        const by = 90 + rand() * (h - 180);
+        const ang = rand() * Math.PI * 2;
+        const len = 45 + rand() * 55;
+        const ex = bx + Math.cos(ang) * len;
+        const ey = by + Math.sin(ang) * len;
+        ctx.strokeStyle = rgba(PALETTE.inkSoft, 0.16);
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo((bx + ex) / 2 + 12, (by + ey) / 2 - 12, ex, ey);
+        ctx.stroke();
+        for (let b = 0; b < 4; b++) {
+          const t = 0.35 + b * 0.2;
+          const fx = bx + (ex - bx) * t + (rand() - 0.5) * 14;
+          const fy = by + (ey - by) * t + (rand() - 0.5) * 14;
+          drawWatercolorBlob(ctx, fx, fy, 7 + rand() * 6, PALETTE.sakura, {
+            alpha: 0.26,
+            layers: 2,
+            wobble: 0.26,
+            edgeStrength: 0.22,
+            seed: Math.floor(rand() * 100000),
+          });
+        }
+      }
+    } else if (stageId === 'summer') {
+      // 浮かぶ蓮の葉と涼やかな二重水紋
+      for (let i = 0; i < 18; i++) {
+        const lx = 90 + rand() * (w - 180);
+        const ly = 90 + rand() * (h - 180);
+        const lr = 16 + rand() * 18;
+        ctx.strokeStyle = rgba(PALETTE.cerulean, 0.16);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(lx, ly, lr * 1.45, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = rgba(PALETTE.viridian, 0.16);
+        ctx.beginPath();
+        ctx.arc(lx, ly, lr, 0.3, Math.PI * 2 - 0.3);
+        ctx.lineTo(lx, ly);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (stageId === 'autumn') {
+      // 淡墨の紅葉枝と朱・山吹の葉
+      for (let i = 0; i < 15; i++) {
+        const bx = 90 + rand() * (w - 180);
+        const by = 90 + rand() * (h - 180);
+        const ang = rand() * Math.PI * 2;
+        const len = 40 + rand() * 50;
+        const ex = bx + Math.cos(ang) * len;
+        const ey = by + Math.sin(ang) * len;
+        ctx.strokeStyle = rgba('#5C4332', 0.16);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        for (let b = 0; b < 4; b++) {
+          const t = 0.3 + b * 0.22;
+          const col = b % 2 === 0 ? PALETTE.vermilion : PALETTE.ochre;
+          drawWatercolorBlob(ctx, bx + (ex - bx) * t, by + (ey - by) * t, 6 + rand() * 5, col, {
+            alpha: 0.24,
+            layers: 2,
+            wobble: 0.3,
+            seed: Math.floor(rand() * 100000),
+          });
+        }
+      }
+    } else if (stageId === 'winter') {
+      // 淡墨の鳥居影と凛とした雪輪
+      for (let i = 0; i < 14; i++) {
+        const sx = 100 + rand() * (w - 200);
+        const sy = 100 + rand() * (h - 200);
+        const sr = 14 + rand() * 20;
+        ctx.strokeStyle = rgba(PALETTE.ultramarine, 0.14);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = rgba(PALETTE.gold, 0.18);
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr * 0.62, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // 遠景の淡い朱鳥居シルエット
+      for (let t = 0; t < 4; t++) {
+        const tx = 180 + rand() * (w - 360);
+        const ty = 180 + rand() * (h - 360);
+        ctx.fillStyle = rgba(PALETTE.vermilion, 0.11);
+        ctx.fillRect(tx - 24, ty - 28, 48, 5);
+        ctx.fillRect(tx - 18, ty - 18, 36, 3.5);
+        ctx.fillRect(tx - 15, ty - 26, 4.5, 36);
+        ctx.fillRect(tx + 10.5, ty - 26, 4.5, 36);
+      }
+    }
+    ctx.restore();
+
     // 3. キャンバスの外周に淡い額装ガイドライン（世界の端を美しく示す）
     const margin = 42 * this.scale;
     ctx.strokeStyle = rgba(PALETTE.inkSoft, 0.18);

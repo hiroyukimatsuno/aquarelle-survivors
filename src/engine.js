@@ -152,6 +152,8 @@ export class AquarelleGame {
     this.magatamas = [];
     this.chests = [];
     this.mirages = [];
+    this.spreadingBlooms = [];
+    this.goldFlakes = [];
     this.particles = [];
     this.floatingTexts = [];
     this.ambientPetals = [];
@@ -1252,7 +1254,8 @@ export class AquarelleGame {
     const isCrit = Math.random() < critChance;
     const dmg = Math.max(1, Math.round(amount * (isCrit ? critMul : 1)));
     enemy.hp -= dmg;
-    enemy.hitFlash = 0.14;
+    enemy.hitFlash = 0.15;
+    enemy.hitSlashAngle = Math.random() * Math.PI;
 
     const resist = enemy.def.knockbackResist || 0;
     const kbMul = sc.has('heavy_ink') ? 1.5 : 1;
@@ -1262,6 +1265,7 @@ export class AquarelleGame {
     if (isCrit) {
       this.hitStop = Math.max(this.hitStop, 0.016);
       this.audio.playCritical();
+      this.spawnGoldFlakes(enemy.x, enemy.y, 4);
       // 花鳥風月流：クリティカル発生時に桜の花弁弾が自動飛翔！
       if (hasBlossom && Math.random() < 0.65 && this.projectiles.length < 90) {
         const a = Math.random() * Math.PI * 2;
@@ -1544,11 +1548,22 @@ export class AquarelleGame {
   onEnemyKilled(e) {
     this.kills += 1;
 
-    // 永続水彩キャンバスに敵の顔料が繊細に滲み広がる（濁りすぎない透明度）
+    // 水彩の「じわっと滲んで乾く」アニメーション（完了時に永続キャンバスへ定着！）
     const splashR = e.isBoss ? 108 : e.isElite ? 52 : e.radius * 1.55;
     const splashAlpha = e.isBoss ? 0.28 : 0.18;
-    this.worldPaint.paintSplash(e.x, e.y, splashR, e.def.color, splashAlpha, e.isBoss ? 8 : 2);
+    this.spreadingBlooms.push({
+      x: e.x,
+      y: e.y,
+      targetRadius: splashR,
+      color: e.def.color,
+      alpha: splashAlpha,
+      splatters: e.isBoss ? 8 : 2,
+      life: 0.38,
+      maxLife: 0.38,
+      seed: Math.floor(Math.random() * 10000),
+    });
     if (e.isBoss || e.isElite) {
+      this.spawnGoldFlakes(e.x, e.y, e.isBoss ? 22 : 9);
       this.worldPaint.paintSplash(e.x + 12, e.y - 10, splashR * 0.62, PALETTE.gold, 0.22, 5);
     }
 
@@ -2091,7 +2106,48 @@ export class AquarelleGame {
     });
   }
 
+  spawnGoldFlakes(x, y, count = 6) {
+    for (let i = 0; i < count; i++) {
+      if (this.goldFlakes.length > 90) break;
+      const a = Math.random() * Math.PI * 2;
+      const sp = 35 + Math.random() * 115;
+      this.goldFlakes.push({
+        x,
+        y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 18,
+        size: 2.5 + Math.random() * 3.5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 9,
+        life: 0.55 + Math.random() * 0.45,
+        maxLife: 1.0,
+      });
+    }
+  }
+
   updateParticles(dt) {
+    // じわっと広がる水彩滲みの更新＆定着
+    for (let i = this.spreadingBlooms.length - 1; i >= 0; i--) {
+      const sb = this.spreadingBlooms[i];
+      sb.life -= dt;
+      if (sb.life <= 0) {
+        this.worldPaint.paintSplash(sb.x, sb.y, sb.targetRadius, sb.color, sb.alpha, sb.splatters);
+        this.spreadingBlooms.splice(i, 1);
+      }
+    }
+
+    // 金箔フレーク粒子の更新
+    for (let i = this.goldFlakes.length - 1; i >= 0; i--) {
+      const gf = this.goldFlakes[i];
+      gf.x += gf.vx * dt;
+      gf.y += gf.vy * dt;
+      gf.vx *= Math.pow(0.18, dt);
+      gf.vy = gf.vy * Math.pow(0.25, dt) + 24 * dt;
+      gf.rot += gf.vrot * dt;
+      gf.life -= dt;
+      if (gf.life <= 0) this.goldFlakes.splice(i, 1);
+    }
+
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
       pt.x += pt.vx * dt;
@@ -2156,6 +2212,24 @@ export class AquarelleGame {
 
     // 2. 永続水彩キャンバス（風景＋これまでの戦闘で描かれた絵具の滲み）
     ctx.drawImage(this.worldPaint.canvas, 0, 0, WORLD_SIZE, WORLD_SIZE);
+
+    // 2.2. じわっと紙へ滲み広がる過渡水彩ブロブ（Wet Bloom Spreading）
+    for (const sb of this.spreadingBlooms) {
+      const t = 1 - sb.life / sb.maxLife;
+      const eased = 1 - Math.pow(1 - t, 3);
+      const r = sb.targetRadius * (0.32 + 0.72 * eased);
+      const stamp = this.stamps.getStamp(sb.color, sb.seed % 4, 48, {
+        alpha: 0.78,
+        wobble: 0.28,
+        edgeStrength: 0.55,
+        splatters: 1,
+      });
+      const sz = r * 4.2;
+      ctx.save();
+      ctx.globalAlpha = sb.alpha * (1.25 - 0.25 * eased);
+      ctx.drawImage(stamp, sb.x - sz / 2, sb.y - sz / 2, sz, sz);
+      ctx.restore();
+    }
 
     // 2.5. 水彩の混色反応（湿った顔料溜まり・混色エフェクト）＆ 墨蝕エリア
     this.alchemy.render(ctx, this.stamps, this.elapsed);
@@ -2494,13 +2568,24 @@ export class AquarelleGame {
       ctx.restore();
     }
 
-    // 13. パーティクル（水彩の飛沫）
+    // 13. パーティクル（水彩の飛沫）＆ 金箔フレーク
     for (const pt of this.particles) {
       const a = (pt.life / pt.maxLife) * 0.78;
       ctx.fillStyle = rgba(pt.color, a);
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, pt.radius * (0.4 + 0.6 * (pt.life / pt.maxLife)), 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    for (const gf of this.goldFlakes) {
+      const a = Math.min(1, (gf.life / gf.maxLife) * 1.4);
+      const shimmer = 0.55 + Math.abs(Math.sin(gf.rot * 2)) * 0.45;
+      ctx.save();
+      ctx.translate(gf.x, gf.y);
+      ctx.rotate(gf.rot);
+      ctx.fillStyle = rgba('#E5BC5E', a * shimmer);
+      ctx.fillRect(-gf.size, -gf.size * 0.55, gf.size * 2, gf.size * 1.1);
+      ctx.restore();
     }
 
     // 14. ダメージ数値（クリティカルは金泥の強調表示）
@@ -2537,6 +2622,20 @@ export class AquarelleGame {
       ctx.fillRect(0, 0, this.width, this.height);
       ctx.restore();
     }
+
+    // 16.5. 季節ごとの柔らかな空気光レイヤー（木漏れ日・水面光・夕斜光・月光）
+    const lightColors = {
+      spring: 'rgba(255, 245, 224, 0.14)',
+      summer: 'rgba(210, 248, 242, 0.15)',
+      autumn: 'rgba(255, 214, 165, 0.18)',
+      winter: 'rgba(215, 232, 255, 0.16)',
+    };
+    const sunGrad = ctx.createLinearGradient(0, 0, this.width * 0.85, this.height * 0.85);
+    sunGrad.addColorStop(0, lightColors[this.selectedStageId] || lightColors.spring);
+    sunGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+    sunGrad.addColorStop(1, 'rgba(30, 36, 48, 0.04)');
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(0, 0, this.width, this.height);
 
     // 17. 柔らかな水彩額装ビネット＋被弾時の朱色滲みフラッシュ
     const vig = ctx.createRadialGradient(
