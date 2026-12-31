@@ -1,0 +1,11 @@
+{
+  "name": "aquarelle-survivors",
+  "version": "1.0.0",
+  "description": "水彩画の世界で戦うアーティスティック・ヴァンサバライクアクションゲーム",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "rm -rf dist && mkdir -p dist && cp index.html styles.css dist/ && cp -R src dist/"
+  }
+}

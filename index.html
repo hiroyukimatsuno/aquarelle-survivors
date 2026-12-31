@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>水彩の残響 — Aquarelle Survivors</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- タイトル画面 -->
+    <div id="title-screen" class="overlay">
+      <div class="title-card">
+        <div class="title-kicker">Hyakki Watercolor Roguelite</div>
+        <h1 class="title-main">水彩の残響</h1>
+        <p class="title-sub">
+          絵師と四季の画題を選び、迫り来る百鬼の妖を大筆で祓え。<br />
+          戦いの軌跡はそのまま一枚の水彩絵巻として紙上に残る。
+        </p>
+        <div class="watercolor-divider"></div>
+
+        <div class="selector-group">
+          <div class="selector-label">絵師を選ぶ</div>
+          <div id="char-selector" class="char-selector"></div>
+        </div>
+
+        <div class="selector-group">
+          <div class="selector-label">四季の画題を選ぶ</div>
+          <div id="stage-selector" class="stage-selector"></div>
+        </div>
+
+        <div class="title-actions">
+          <button id="btn-atelier" class="btn-secondary">画室（金泥 <span id="title-gold-ink">0</span>）</button>
+          <button id="btn-start" class="btn-primary">筆をとる</button>
+          <button id="btn-gallery" class="btn-secondary">My画廊</button>
+        </div>
+        <div id="gamepad-badge" class="gamepad-badge hidden">🎮 コントローラー接続中</div>
+        <div class="controls-hint">
+          <span>移動：WASD / 矢印 / ドラッグ / 🎮左スティック</span>
+          <span>縮地の一筆：Space / 右クリック / 🎮A・B・R</span>
+          <span>一時停止：Esc / 🎮Start</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- プレイ中 HUD -->
+    <div id="hud" class="hidden">
+      <div class="xp-track"><div id="xp-fill"></div></div>
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="status-panel">
+            <div id="level-text" class="level-badge">Lv.1</div>
+            <div class="hp-wrap">
+              <div class="hp-bar"><div id="hp-fill"></div></div>
+              <div id="hp-text">100 / 100</div>
+            </div>
+          </div>
+          <div id="loadout-bar"></div>
+        </div>
+
+        <div class="hud-center">
+          <div id="timer-text">00:00</div>
+        </div>
+
+        <div class="hud-right">
+          <div class="kills-box" title="水彩の混色反応回数">混色<strong id="reactions-text">0</strong></div>
+          <div class="kills-box">彩画<strong id="kills-text">0</strong></div>
+          <button id="btn-mute" class="icon-btn" title="音を消す">🔊</button>
+          <button id="btn-pause" class="icon-btn" title="一時停止">⏸</button>
+        </div>
+      </div>
+      <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
+        <div id="boss-name" class="boss-name">金泥の九尾</div>
+        <div class="boss-bar"><div id="boss-hp-fill"></div></div>
+      </div>
+      <div id="chapter-banner"></div>
+      <button id="dash-widget" class="dash-widget ready" title="縮地の一筆 (Space / 右クリック / コントローラー)">
+        <span class="dash-label">縮地の一筆</span>
+        <span class="dash-bar"><span id="dash-fill"></span></span>
+        <span class="dash-key">Space</span>
+      </button>
+    </div>
+
+    <!-- レベルアップ選択 -->
+    <div id="levelup-modal" class="overlay hidden">
+      <div class="levelup-panel">
+        <h2 class="modal-title">彩りの啓示</h2>
+        <p id="levelup-subtitle" class="modal-subtitle">新たな彩りを選ぶ</p>
+        <div id="card-container"></div>
+      </div>
+    </div>
+
+    <!-- 漆塗りの宝箱（宝巻開封） -->
+    <div id="chest-modal" class="overlay hidden">
+      <div class="chest-scroll">
+        <div class="scroll-kicker">TREASURE SCROLL</div>
+        <h2 id="chest-title" class="modal-title">漆箱開封 — 彩りの宝巻</h2>
+        <p class="modal-subtitle">大妖を祓い、秘蔵の彩りを手に入れた</p>
+        <div id="chest-rewards" class="chest-rewards"></div>
+        <button id="btn-chest-close" class="btn-primary">筆に収める</button>
+      </div>
+    </div>
+
+    <!-- 一時停止 -->
+    <div id="pause-modal" class="overlay hidden">
+      <div class="dialog-box">
+        <h2 class="modal-title">筆休め</h2>
+        <p class="modal-subtitle">絵具が乾くまで、しばしの静寂。</p>
+        <button id="btn-resume" class="btn-primary">描き続ける</button>
+      </div>
+    </div>
+
+    <!-- リザルト（額装ギャラリー） -->
+    <div id="gameover-modal" class="overlay hidden">
+      <div class="result-box">
+        <h2 class="modal-title">落款 — 終筆</h2>
+        <p class="modal-subtitle">あなたが戦場で描いた一枚の水彩画</p>
+        <div class="artwork-frame">
+          <img id="artwork-preview" alt="あなたの水彩画" />
+          <div id="artwork-caption" class="artwork-caption">Aquarelle Survivors — 戦場の記録</div>
+        </div>
+        <div id="result-gold-banner" class="gold-earned-banner">金泥 +0 獲得</div>
+        <div class="result-stats">
+          <div class="stat-item">
+            <div class="stat-label">生存時間</div>
+            <div id="result-time" class="stat-value">00:00</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">浄化した妖</div>
+            <div id="result-kills" class="stat-value">0</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">混色反応</div>
+            <div id="result-reactions" class="stat-value">0</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">到達筆位</div>
+            <div id="result-level" class="stat-value">Lv.1</div>
+          </div>
+        </div>
+        <div class="result-actions">
+          <button id="btn-save-gallery" class="btn-secondary">My画廊に飾る</button>
+          <button id="btn-download-art" class="btn-secondary">水彩画を保存 (PNG)</button>
+          <button id="btn-to-title" class="btn-secondary">絵師・季節を選び直す</button>
+          <button id="btn-retry" class="btn-primary">新しい紙で挑む</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 画室（金泥による永続強化） -->
+    <div id="atelier-modal" class="overlay hidden">
+      <div class="meta-panel">
+        <div class="meta-header">
+          <div>
+            <h2 class="modal-title">画室 — アトリエ</h2>
+            <p class="modal-subtitle">集めた金泥で画材を鍛え、すべての旅を豊かにする</p>
+          </div>
+          <div class="gold-pill">所持金泥 <strong id="atelier-gold-ink">0</strong></div>
+        </div>
+        <div id="atelier-grid" class="atelier-grid"></div>
+        <button id="btn-atelier-close" class="btn-primary">画室を出る</button>
+      </div>
+    </div>
+
+    <!-- My画廊（落款つき水彩作品アーカイブ） -->
+    <div id="gallery-modal" class="overlay hidden">
+      <div class="meta-panel">
+        <h2 class="modal-title">My画廊 — 落款の記録</h2>
+        <p class="modal-subtitle">戦場で描かれた水彩画のコレクション（最大6作品）</p>
+        <div id="gallery-grid" class="gallery-grid"></div>
+        <button id="btn-gallery-close" class="btn-primary">画廊を出る</button>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

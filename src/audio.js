@@ -1,0 +1,220 @@
+// Web Audio API による水彩・和モダン風プロシージャル音響
+export class AquarelleAudio {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.pentatonic = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99, 880.0];
+    this.gemNoteIndex = 0;
+    this.lastGemTime = 0;
+  }
+
+  unlock() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    return this.muted;
+  }
+
+  _canPlay() {
+    return !this.muted && this.ctx && this.ctx.state === 'running';
+  }
+
+  playTone(freq, duration = 0.2, type = 'sine', volume = 0.08, delay = 0) {
+    if (!this._canPlay()) return;
+    const now = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  // 筆を振る柔らかな風切り音
+  playBrushSlash() {
+    if (!this._canPlay()) return;
+    const now = this.ctx.currentTime;
+    const bufferSize = Math.floor(this.ctx.sampleRate * 0.14);
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+    }
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(950, now);
+    filter.frequency.exponentialRampToValueAtTime(340, now + 0.14);
+    filter.Q.value = 1.6;
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    noise.start(now);
+  }
+
+  // 花弁発射音
+  playPetalShot() {
+    this.playTone(680 + Math.random() * 140, 0.09, 'triangle', 0.035);
+  }
+
+  // 滲み池ドロップ音
+  playBloomDrop() {
+    if (!this._canPlay()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
+    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  // 墨雷音
+  playInkThunder() {
+    this.playTone(185, 0.16, 'sawtooth', 0.04);
+    this.playTone(587.33, 0.18, 'triangle', 0.05, 0.03);
+  }
+
+  // 波紋チャイム
+  playWaveChime() {
+    this.playTone(369.99, 0.36, 'sine', 0.06);
+    this.playTone(554.37, 0.42, 'sine', 0.04, 0.04);
+  }
+
+  // 敵撃破の柔らかな水彩ポップ
+  playEnemyPop() {
+    this.playTone(210 + Math.random() * 90, 0.09, 'sine', 0.04);
+  }
+
+  // 経験値の雫（連続回収で心地よいペンタトニック旋律になる）
+  playGemDrop() {
+    if (!this._canPlay()) return;
+    const now = this.ctx.currentTime;
+    if (now - this.lastGemTime > 0.65) {
+      this.gemNoteIndex = 0;
+    } else {
+      this.gemNoteIndex = (this.gemNoteIndex + 1) % this.pentatonic.length;
+    }
+    this.lastGemTime = now;
+    this.playTone(this.pentatonic[this.gemNoteIndex], 0.14, 'sine', 0.045);
+  }
+
+  playHealChime() {
+    this.playTone(440, 0.25, 'sine', 0.06, 0);
+    this.playTone(587.33, 0.3, 'sine', 0.06, 0.08);
+    this.playTone(880, 0.4, 'sine', 0.05, 0.16);
+  }
+
+  playLevelUp() {
+    const chord = [293.66, 369.99, 440.0, 587.33, 739.99];
+    chord.forEach((f, idx) => {
+      this.playTone(f, 0.55, 'triangle', 0.055, idx * 0.065);
+    });
+  }
+
+  playBossBell() {
+    this.playTone(146.83, 1.2, 'sine', 0.09, 0);
+    this.playTone(220.0, 0.9, 'triangle', 0.05, 0.05);
+  }
+
+  playPlayerHit() {
+    this.playTone(130, 0.18, 'sawtooth', 0.07);
+  }
+
+  playGameOver() {
+    const notes = [440, 369.99, 329.63, 293.66];
+    notes.forEach((f, idx) => {
+      this.playTone(f, 0.65, 'sine', 0.06, idx * 0.14);
+    });
+  }
+
+  // 縮地の一筆（インクダッシュの疾走音）
+  playDashStroke() {
+    if (!this._canPlay()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(190, now + 0.16);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+    this.playBrushSlash();
+  }
+
+  // 極意昇華の荘厳な和音ファンファーレ
+  playEvolution() {
+    const chord = [293.66, 440.0, 587.33, 739.99, 880.0, 1174.66];
+    chord.forEach((f, idx) => {
+      this.playTone(f, 0.85, 'triangle', 0.065, idx * 0.075);
+    });
+  }
+
+  // クリティカルヒットの澄んだ金音
+  playCritical() {
+    this.playTone(1046.5, 0.12, 'sine', 0.04);
+  }
+
+  // 混色反応の華やかな和音
+  playAlchemyReaction() {
+    this.playTone(440.0, 0.32, 'triangle', 0.055, 0);
+    this.playTone(587.33, 0.38, 'sine', 0.055, 0.045);
+    this.playTone(880.0, 0.45, 'triangle', 0.045, 0.09);
+  }
+
+  // 墨蝕を塗り替えた「彩り浄化」チャイム
+  playPurifyChime() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, idx) => {
+      this.playTone(f, 0.45, 'sine', 0.055, idx * 0.055);
+    });
+  }
+
+  // 漆塗りの宝箱（宝巻開封）豪華ファンファーレ
+  playChestOpen() {
+    const notes = [293.66, 369.99, 440.0, 587.33, 739.99, 880.0, 1174.66];
+    notes.forEach((f, idx) => {
+      this.playTone(f, 0.65, idx % 2 === 0 ? 'triangle' : 'sine', 0.06, idx * 0.06);
+    });
+  }
+
+  // ボスの狐火弾幕発射音
+  playFoxfireCast() {
+    this.playTone(329.63, 0.25, 'sawtooth', 0.04, 0);
+    this.playTone(493.88, 0.3, 'triangle', 0.045, 0.06);
+  }
+}
