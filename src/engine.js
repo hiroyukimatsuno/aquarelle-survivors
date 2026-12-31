@@ -36,9 +36,19 @@ export class AquarelleGame {
     this.selectedCharacterId = 'traveler';
     this.selectedStageId = 'spring';
     this.keys = new Set();
-    this.pointer = { active: false, x: 0, y: 0 };
+    this.pointer = { active: false, pointerId: null, startX: 0, startY: 0, x: 0, y: 0 };
     this.gamepad = new GamepadController();
-    this.padInput = { connected: false, moveX: 0, moveY: 0, dashPressed: false, pausePressed: false, confirmPressed: false, navX: 0, navY: 0 };
+    this.padInput = {
+      connected: false,
+      moveX: 0,
+      moveY: 0,
+      dashPressed: false,
+      pausePressed: false,
+      confirmPressed: false,
+      cancelPressed: false,
+      navX: 0,
+      navY: 0,
+    };
 
     this.lastTime = 0;
     this.rafId = null;
@@ -272,18 +282,24 @@ export class AquarelleGame {
         this.triggerDash();
         return;
       }
+      if (this.pointer.active) return;
       this.audio.unlock();
       this.pointer.active = true;
+      this.pointer.pointerId = e.pointerId;
+      this.pointer.startX = e.clientX;
+      this.pointer.startY = e.clientY;
       this.pointer.x = e.clientX;
       this.pointer.y = e.clientY;
     };
     const onPointerMove = (e) => {
-      if (!this.pointer.active) return;
+      if (!this.pointer.active || e.pointerId !== this.pointer.pointerId) return;
       this.pointer.x = e.clientX;
       this.pointer.y = e.clientY;
     };
-    const onPointerUp = () => {
+    const onPointerUp = (e) => {
+      if (!this.pointer.active || e.pointerId !== this.pointer.pointerId) return;
       this.pointer.active = false;
+      this.pointer.pointerId = null;
     };
 
     this.canvas.addEventListener('pointerdown', onPointerDown);
@@ -352,7 +368,12 @@ export class AquarelleGame {
         if (this.state === 'playing') this.setPaused(true);
         else if (this.state === 'paused') this.setPaused(false);
       } else if (this.state !== 'playing') {
-        if (this.padInput.navX !== 0 || this.padInput.navY !== 0 || this.padInput.confirmPressed) {
+        if (
+          this.padInput.navX !== 0 ||
+          this.padInput.navY !== 0 ||
+          this.padInput.confirmPressed ||
+          this.padInput.cancelPressed
+        ) {
           this.callbacks.onGamepadUI?.(this.padInput);
         }
       }
@@ -439,12 +460,14 @@ export class AquarelleGame {
     }
 
     if (mx === 0 && my === 0 && this.pointer.active) {
-      const dx = this.pointer.x - this.width / 2;
-      const dy = this.pointer.y - this.height / 2;
+      const dx = this.pointer.x - this.pointer.startX;
+      const dy = this.pointer.y - this.pointer.startY;
       const d = Math.hypot(dx, dy);
-      if (d > 14) {
-        mx = dx / d;
-        my = dy / d;
+      const maxStickR = 54;
+      if (d > 8) {
+        const mag = Math.min(1, d / maxStickR);
+        mx = (dx / d) * mag;
+        my = (dy / d) * mag;
       }
     }
 
@@ -2389,6 +2412,37 @@ export class AquarelleGame {
     if (this.damageFlash > 0) {
       ctx.fillStyle = rgba(PALETTE.vermilion, this.damageFlash * 0.22);
       ctx.fillRect(0, 0, this.width, this.height);
+    }
+
+    // 18. フローティング仮想ジョイスティック（スマホ・タッチ/ドラッグ操作時の視覚ガイド）
+    if (this.state === 'playing' && this.pointer.active) {
+      const sx = this.pointer.startX;
+      const sy = this.pointer.startY;
+      const dx = this.pointer.x - sx;
+      const dy = this.pointer.y - sy;
+      const dist = Math.hypot(dx, dy);
+      const maxR = 52;
+      const clampedR = Math.min(maxR, dist);
+      const kx = dist > 0.1 ? sx + (dx / dist) * clampedR : sx;
+      const ky = dist > 0.1 ? sy + (dy / dist) * clampedR : sy;
+
+      ctx.save();
+      ctx.strokeStyle = rgba(PALETTE.ultramarine, 0.35);
+      ctx.fillStyle = rgba(PALETTE.paperBase, 0.28);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx, sy, maxR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = rgba(PALETTE.ultramarine, 0.62);
+      ctx.strokeStyle = rgba(PALETTE.gold, 0.85);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(kx, ky, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
 
     ctx.restore();

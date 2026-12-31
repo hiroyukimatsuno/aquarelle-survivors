@@ -37,6 +37,7 @@ export class GamepadController {
         dashPressed: false,
         pausePressed: false,
         confirmPressed: false,
+        cancelPressed: false,
         navX: 0,
         navY: 0,
       };
@@ -76,8 +77,9 @@ export class GamepadController {
       isJustPressed(6) ||
       isJustPressed(7);
 
-    // 決定: A(0)
+    // 決定: A(0)、キャンセル/戻る: B(1)
     const confirmPressed = isJustPressed(0);
+    const cancelPressed = isJustPressed(1);
 
     // ポーズ: Start(9) or Select(8)
     const pausePressed = isJustPressed(9);
@@ -109,6 +111,7 @@ export class GamepadController {
       dashPressed,
       pausePressed,
       confirmPressed,
+      cancelPressed,
       navX,
       navY,
     };

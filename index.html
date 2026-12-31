@@ -2,7 +2,12 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <title>水彩の残響 — Aquarelle Survivors</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -37,9 +42,9 @@
         </div>
         <div id="gamepad-badge" class="gamepad-badge hidden">🎮 コントローラー接続中</div>
         <div class="controls-hint">
-          <span>移動：WASD / 矢印 / ドラッグ / 🎮左スティック</span>
-          <span>縮地の一筆：Space / 右クリック / 🎮A・B・R</span>
-          <span>一時停止：Esc / 🎮Start</span>
+          <span>移動：WASD / 矢印 / タッチ操作 / 🎮左スティック</span>
+          <span>縮地の一筆：Space / 右クリック / 画面ボタン / 🎮A・B・R</span>
+          <span>UI選択：矢印・Enter・1〜3 / 🎮十字・A・B</span>
         </div>
       </div>
     </div>
@@ -84,9 +89,9 @@
 
     <!-- レベルアップ選択 -->
     <div id="levelup-modal" class="overlay hidden">
-      <div class="levelup-panel">
+      <div id="levelup-panel" class="levelup-panel">
         <h2 class="modal-title">彩りの啓示</h2>
-        <p id="levelup-subtitle" class="modal-subtitle">新たな彩りを選ぶ</p>
+        <p id="levelup-subtitle" class="modal-subtitle">新たな彩りを選ぶ（←→ / 1〜3 / Enter / 🎮A）</p>
         <div id="card-container"></div>
       </div>
     </div>

@@ -69,10 +69,15 @@ const artworkPreview = document.getElementById('artwork-preview');
 let latestArtworkUrl = '';
 let latestResultData = null;
 let uiFocusIndex = 0;
+let uiInputUnlockAt = 0;
 let selectedCharacterId = 'traveler';
 let selectedStageId = 'spring';
 
 const meta = new MetaProgression();
+
+function lockUiConfirmBriefly(ms = 260) {
+  uiInputUnlockAt = performance.now() + ms;
+}
 
 function getVisibleFocusableButtons() {
   if (!atelierModal.classList.contains('hidden')) {
@@ -94,7 +99,7 @@ function getVisibleFocusableButtons() {
     return [btnResume];
   }
   if (!gameoverModal.classList.contains('hidden')) {
-    return [btnRetry, btnToTitle, btnSaveGallery, btnDownloadArt];
+    return [btnRetry, btnToTitle, btnSaveGallery, btnDownloadArt].filter((el) => !el.disabled);
   }
   if (!titleScreen.classList.contains('hidden')) {
     return [
@@ -113,7 +118,29 @@ function updateGamepadFocusHighlight() {
   const items = getVisibleFocusableButtons();
   if (items.length === 0) return;
   uiFocusIndex = ((uiFocusIndex % items.length) + items.length) % items.length;
-  items[uiFocusIndex].classList.add('gp-focus');
+  const target = items[uiFocusIndex];
+  target.classList.add('gp-focus');
+  target.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+}
+
+function handleUiCancel() {
+  if (!atelierModal.classList.contains('hidden')) {
+    btnAtelierClose.click();
+    return true;
+  }
+  if (!galleryModal.classList.contains('hidden')) {
+    btnGalleryClose.click();
+    return true;
+  }
+  if (!pauseModal.classList.contains('hidden')) {
+    btnResume.click();
+    return true;
+  }
+  if (!chestModal.classList.contains('hidden') && performance.now() >= uiInputUnlockAt) {
+    btnChestClose.click();
+    return true;
+  }
+  return false;
 }
 
 function formatTime(seconds) {
@@ -170,6 +197,9 @@ const game = new AquarelleGame(
     },
 
     onGamepadUI(pad) {
+      if (pad.cancelPressed) {
+        if (handleUiCancel()) return;
+      }
       const items = getVisibleFocusableButtons();
       if (items.length === 0) return;
 
@@ -178,23 +208,24 @@ const game = new AquarelleGame(
         uiFocusIndex = (uiFocusIndex + delta + items.length) % items.length;
         updateGamepadFocusHighlight();
       }
-      if (pad.confirmPressed) {
+      if (pad.confirmPressed && performance.now() >= uiInputUnlockAt) {
         const target = items[Math.max(0, Math.min(uiFocusIndex, items.length - 1))];
         target?.click();
       }
     },
 
     onLevelUp(level, choices) {
-      levelupSubtitle.textContent = `第 ${level} 筆 — 新たな彩りを選ぶ`;
+      levelupSubtitle.textContent = `第 ${level} 筆 — 新たな彩りを選ぶ（←→ / 1〜3 / Enter / 🎮A）`;
       cardContainer.innerHTML = '';
 
-      choices.forEach((choice) => {
+      choices.forEach((choice, idx) => {
         const card = document.createElement('button');
         card.className = choice.isEvolution ? 'upgrade-card evolution' : 'upgrade-card';
         card.style.setProperty('--card-accent', choice.color);
         const badgeLabel = choice.isEvolution ? '極意昇華' : choice.isNew ? '新規習得' : `Lv.${choice.nextLevel}`;
         const kindLabel = choice.isEvolution ? '★ 極意奥義' : choice.kind === 'weapon' ? '水彩技法' : '画材の加護';
         card.innerHTML = `
+          <div class="card-hotkey">${idx + 1}</div>
           <div class="card-badge">${badgeLabel}</div>
           <div class="card-icon" style="background: color-mix(in srgb, ${choice.color} 18%, transparent); color: ${choice.color};">
             ${choice.icon}
@@ -205,6 +236,10 @@ const game = new AquarelleGame(
           ${choice.pairHint ? `<div class="card-pair">${choice.pairHint}</div>` : ''}
           <div class="card-kind">${kindLabel}</div>
         `;
+        card.addEventListener('mouseenter', () => {
+          uiFocusIndex = idx;
+          updateGamepadFocusHighlight();
+        });
         card.addEventListener('click', () => {
           levelupModal.classList.add('hidden');
           document.querySelectorAll('.gp-focus').forEach((el) => el.classList.remove('gp-focus'));
@@ -215,23 +250,29 @@ const game = new AquarelleGame(
 
       levelupModal.classList.remove('hidden');
       uiFocusIndex = 0;
-      if (game.padInput.connected) updateGamepadFocusHighlight();
+      lockUiConfirmBriefly(260);
+      updateGamepadFocusHighlight();
     },
 
     onSchoolOpen(level, choices) {
-      schoolSubtitle.textContent = `第 ${level} 筆の境地 — 画道を変える秘伝の流派を一つ選ぶ`;
+      schoolSubtitle.textContent = `第 ${level} 筆の境地 — 秘伝の流派を選ぶ（←→ / 1〜3 / Enter / 🎮A）`;
       schoolCardContainer.innerHTML = '';
-      choices.forEach((sc) => {
+      choices.forEach((sc, idx) => {
         const card = document.createElement('button');
         card.className = 'school-card';
         card.style.setProperty('--card-accent', sc.color);
         card.innerHTML = `
+          <div class="card-hotkey">${idx + 1}</div>
           <div class="school-seal">${sc.seal}</div>
           <div class="card-title">${sc.name}</div>
           <div class="card-en">${sc.en}</div>
           <p class="card-desc">${sc.description}</p>
           <div class="card-kind">✦ 秘伝流派</div>
         `;
+        card.addEventListener('mouseenter', () => {
+          uiFocusIndex = idx;
+          updateGamepadFocusHighlight();
+        });
         card.addEventListener('click', () => {
           schoolModal.classList.add('hidden');
           document.querySelectorAll('.gp-focus').forEach((el) => el.classList.remove('gp-focus'));
@@ -241,7 +282,8 @@ const game = new AquarelleGame(
       });
       schoolModal.classList.remove('hidden');
       uiFocusIndex = 0;
-      if (game.padInput.connected) updateGamepadFocusHighlight();
+      lockUiConfirmBriefly(260);
+      updateGamepadFocusHighlight();
     },
 
     onChestOpen(isBossChest, rewards, tier = 'normal') {
@@ -274,18 +316,25 @@ const game = new AquarelleGame(
       });
       chestModal.classList.remove('hidden');
       uiFocusIndex = 0;
-      if (game.padInput.connected) updateGamepadFocusHighlight();
+      lockUiConfirmBriefly(360);
+      updateGamepadFocusHighlight();
     },
 
     onPauseChange(paused) {
       pauseModal.classList.toggle('hidden', !paused);
       uiFocusIndex = 0;
-      if (paused && game.padInput.connected) updateGamepadFocusHighlight();
+      if (paused) {
+        lockUiConfirmBriefly(180);
+        updateGamepadFocusHighlight();
+      } else {
+        document.querySelectorAll('.gp-focus').forEach((el) => el.classList.remove('gp-focus'));
+      }
     },
 
     onGameOver(result) {
       hud.classList.add('hidden');
       levelupModal.classList.add('hidden');
+      schoolModal.classList.add('hidden');
       chestModal.classList.add('hidden');
       pauseModal.classList.add('hidden');
 
@@ -304,7 +353,8 @@ const game = new AquarelleGame(
 
       gameoverModal.classList.remove('hidden');
       uiFocusIndex = 0;
-      if (game.padInput.connected) updateGamepadFocusHighlight();
+      lockUiConfirmBriefly(300);
+      updateGamepadFocusHighlight();
     },
   },
   meta
@@ -455,8 +505,68 @@ function renderGallery() {
 
 syncGoldDisplay();
 renderSelectors();
+uiFocusIndex = getVisibleFocusableButtons().indexOf(btnStart);
+if (uiFocusIndex >= 0) updateGamepadFocusHighlight();
 
-dashWidget.addEventListener('click', () => {
+// 全UI共通のキーボードナビゲーション（矢印・WASD・Enter・Space・1〜3・Esc）
+window.addEventListener('keydown', (e) => {
+  const modalActive =
+    game.state !== 'playing' ||
+    !atelierModal.classList.contains('hidden') ||
+    !galleryModal.classList.contains('hidden');
+  if (!modalActive) return;
+
+  const k = e.key.toLowerCase();
+  const items = getVisibleFocusableButtons();
+  if (items.length === 0) return;
+
+  if (k === 'escape') {
+    if (handleUiCancel()) {
+      e.preventDefault();
+    }
+    return;
+  }
+
+  // 1・2・3キーで「彩りの啓示」や「流派開眼」をダイレクト選択
+  if (
+    (k === '1' || k === '2' || k === '3') &&
+    (!levelupModal.classList.contains('hidden') || !schoolModal.classList.contains('hidden'))
+  ) {
+    const idx = Number(k) - 1;
+    if (items[idx] && performance.now() >= uiInputUnlockAt) {
+      e.preventDefault();
+      items[idx].click();
+    }
+    return;
+  }
+
+  if (k === 'arrowleft' || k === 'arrowup' || k === 'a' || k === 'w') {
+    e.preventDefault();
+    uiFocusIndex = (uiFocusIndex - 1 + items.length) % items.length;
+    updateGamepadFocusHighlight();
+    return;
+  }
+
+  if (k === 'arrowright' || k === 'arrowdown' || k === 'd' || k === 's') {
+    e.preventDefault();
+    uiFocusIndex = (uiFocusIndex + 1) % items.length;
+    updateGamepadFocusHighlight();
+    return;
+  }
+
+  if (k === 'enter' || k === ' ') {
+    e.preventDefault();
+    if (performance.now() >= uiInputUnlockAt) {
+      const target = items[Math.max(0, Math.min(uiFocusIndex, items.length - 1))];
+      target?.click();
+    }
+  }
+});
+
+// 縮地ボタン：タッチでも即座に反応（仮想スティックと同時押し可能）
+dashWidget.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
   game.triggerDash();
 });
 
@@ -470,24 +580,32 @@ btnAtelier.addEventListener('click', () => {
   renderAtelier();
   atelierModal.classList.remove('hidden');
   uiFocusIndex = 0;
-  if (game.padInput.connected) updateGamepadFocusHighlight();
+  lockUiConfirmBriefly(180);
+  updateGamepadFocusHighlight();
 });
 
 btnAtelierClose.addEventListener('click', () => {
   atelierModal.classList.add('hidden');
   document.querySelectorAll('.gp-focus').forEach((el) => el.classList.remove('gp-focus'));
+  uiFocusIndex = getVisibleFocusableButtons().indexOf(btnStart);
+  if (uiFocusIndex < 0) uiFocusIndex = 0;
+  updateGamepadFocusHighlight();
 });
 
 btnGallery.addEventListener('click', () => {
   renderGallery();
   galleryModal.classList.remove('hidden');
   uiFocusIndex = 0;
-  if (game.padInput.connected) updateGamepadFocusHighlight();
+  lockUiConfirmBriefly(180);
+  updateGamepadFocusHighlight();
 });
 
 btnGalleryClose.addEventListener('click', () => {
   galleryModal.classList.add('hidden');
   document.querySelectorAll('.gp-focus').forEach((el) => el.classList.remove('gp-focus'));
+  uiFocusIndex = getVisibleFocusableButtons().indexOf(btnStart);
+  if (uiFocusIndex < 0) uiFocusIndex = 0;
+  updateGamepadFocusHighlight();
 });
 
 btnSaveGallery.addEventListener('click', () => {
