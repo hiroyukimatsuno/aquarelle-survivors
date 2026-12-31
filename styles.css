@@ -38,6 +38,15 @@ body {
   touch-action: none;
 }
 
+#gl-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 1;
+}
+
 .hidden {
   display: none !important;
 }
@@ -1284,6 +1293,47 @@ body {
 
 .gallery-mini-btn:hover {
   background: rgba(207, 163, 73, 0.16);
+}
+
+/* 百鬼水彩図鑑グリッド */
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  text-align: left;
+  margin-bottom: 22px;
+}
+
+.codex-card {
+  background: rgba(255, 253, 248, 0.9);
+  border: 1px solid rgba(30, 36, 48, 0.14);
+  border-left: 4px solid var(--codex-color, var(--ultramarine));
+  border-radius: 5px;
+  padding: 12px 14px;
+}
+
+.codex-card.locked {
+  opacity: 0.52;
+  border-left-color: rgba(30, 36, 48, 0.25);
+}
+
+.codex-tag {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--ink-soft);
+  margin-bottom: 3px;
+}
+
+.codex-name {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.codex-lore {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  line-height: 1.55;
 }
 
 /* ================= スマホ / タブレット最適化 ================= */

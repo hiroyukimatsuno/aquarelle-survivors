@@ -1,9 +1,11 @@
 import { AquarelleAudio } from './audio.js';
 import { AquarelleGame } from './engine.js';
-import { CHARACTERS, PASSIVES, SCHOOLS, STAGES, WEAPONS } from './data.js';
+import { CHARACTERS, ENEMY_TYPES, PASSIVES, SCHOOLS, STAGES, WEAPONS } from './data.js';
+import { ALCHEMY_RECIPES } from './alchemy.js';
 import { ATELIER_UPGRADES, MetaProgression, getUpgradeCost } from './meta.js';
 
 const canvas = document.getElementById('game-canvas');
+const glCanvas = document.getElementById('gl-canvas');
 const titleScreen = document.getElementById('title-screen');
 const hud = document.getElementById('hud');
 const levelupModal = document.getElementById('levelup-modal');
@@ -27,15 +29,28 @@ const pauseModal = document.getElementById('pause-modal');
 const gameoverModal = document.getElementById('gameover-modal');
 const atelierModal = document.getElementById('atelier-modal');
 const galleryModal = document.getElementById('gallery-modal');
+const codexModal = document.getElementById('codex-modal');
 const guideModal = document.getElementById('guide-modal');
+const victoryModal = document.getElementById('victory-modal');
 
 const btnStart = document.getElementById('btn-start');
 const btnAtelier = document.getElementById('btn-atelier');
 const btnGallery = document.getElementById('btn-gallery');
+const btnCodex = document.getElementById('btn-codex');
 const btnGuide = document.getElementById('btn-guide');
 const btnAtelierClose = document.getElementById('btn-atelier-close');
 const btnGalleryClose = document.getElementById('btn-gallery-close');
+const btnCodexClose = document.getElementById('btn-codex-close');
 const btnGuideClose = document.getElementById('btn-guide-close');
+const codexGrid = document.getElementById('codex-grid');
+const codexProgress = document.getElementById('codex-progress');
+const victoryTitle = document.getElementById('victory-title');
+const victorySub = document.getElementById('victory-sub');
+const victoryArtworkPreview = document.getElementById('victory-artwork-preview');
+const victoryArtworkCaption = document.getElementById('victory-artwork-caption');
+const btnVictorySave = document.getElementById('btn-victory-save');
+const btnVictoryEndless = document.getElementById('btn-victory-endless');
+const btnVictoryTitle = document.getElementById('btn-victory-title');
 const btnMute = document.getElementById('btn-mute');
 const btnPause = document.getElementById('btn-pause');
 const btnResume = document.getElementById('btn-resume');
@@ -86,6 +101,7 @@ const artworkPreview = document.getElementById('artwork-preview');
 let latestArtworkUrl = '';
 let latestResultData = null;
 let latestPageData = null;
+let latestVictoryData = null;
 let uiFocusIndex = 0;
 let uiInputUnlockAt = 0;
 let selectedCharacterId = 'traveler';
@@ -101,11 +117,17 @@ function getVisibleFocusableButtons() {
   if (!guideModal.classList.contains('hidden')) {
     return [btnGuideClose];
   }
+  if (!codexModal.classList.contains('hidden')) {
+    return [btnCodexClose];
+  }
   if (!atelierModal.classList.contains('hidden')) {
     return [...Array.from(atelierGrid.querySelectorAll('.atelier-card:not(:disabled)')), btnAtelierClose];
   }
   if (!galleryModal.classList.contains('hidden')) {
     return [btnGalleryClose];
+  }
+  if (!victoryModal.classList.contains('hidden')) {
+    return [btnVictoryEndless, btnVictorySave, btnVictoryTitle].filter((el) => !el.disabled);
   }
   if (!pageCompleteModal.classList.contains('hidden')) {
     return [btnPageNext, btnPageSaveGallery, btnPageDownload].filter((el) => !el.disabled);
@@ -132,6 +154,7 @@ function getVisibleFocusableButtons() {
       btnAtelier,
       btnStart,
       btnGallery,
+      btnCodex,
       btnGuide,
     ];
   }
@@ -151,6 +174,10 @@ function updateGamepadFocusHighlight() {
 function handleUiCancel() {
   if (!guideModal.classList.contains('hidden')) {
     btnGuideClose.click();
+    return true;
+  }
+  if (!codexModal.classList.contains('hidden')) {
+    btnCodexClose.click();
     return true;
   }
   if (!atelierModal.classList.contains('hidden')) {
@@ -381,6 +408,21 @@ const game = new AquarelleGame(
       }
     },
 
+    onVictory(data) {
+      latestVictoryData = data;
+      victoryTitle.textContent = `大団円 — ${data.stageName} 完走`;
+      victorySub.textContent = `大妖「${data.bossName}」を封じ、見事なる百鬼絵巻を完成させた`;
+      victoryArtworkPreview.src = data.artworkUrl;
+      victoryArtworkCaption.textContent = `${data.artworkTitle} — ${data.charName} / ${data.date}`;
+      btnVictorySave.disabled = false;
+      btnVictorySave.textContent = 'My画廊に収蔵';
+      syncGoldDisplay();
+      victoryModal.classList.remove('hidden');
+      uiFocusIndex = 0;
+      lockUiConfirmBriefly(400);
+      updateGamepadFocusHighlight();
+    },
+
     onGameOver(result) {
       hud.classList.add('hidden');
       levelupModal.classList.add('hidden');
@@ -407,7 +449,8 @@ const game = new AquarelleGame(
       updateGamepadFocusHighlight();
     },
   },
-  meta
+  meta,
+  glCanvas
 );
 
 let lastLoadoutSignature = '';
@@ -475,17 +518,55 @@ function renderSelectors() {
   }
 
   stageSelector.innerHTML = '';
+  const clearedSet = new Set(meta.data.codex?.clearedStages || []);
   for (const st of Object.values(STAGES)) {
     const btn = document.createElement('button');
     btn.className = st.id === selectedStageId ? 'stage-option selected' : 'stage-option';
     btn.style.setProperty('--opt-color', st.accent);
-    btn.textContent = st.name;
+    btn.title = `${st.gimmickName}：${st.gimmickDesc}`;
+    btn.innerHTML = `${st.name}${clearedSet.has(st.id) ? ' ★' : ''}<div style="font-size:10px;font-weight:400;color:var(--ink-soft);margin-top:2px;">${st.gimmickName}</div>`;
     btn.addEventListener('click', () => {
       selectedStageId = st.id;
       game.setStage(st.id);
       renderSelectors();
     });
     stageSelector.appendChild(btn);
+  }
+}
+
+function renderCodex() {
+  const seenEnemies = new Set(meta.data.codex?.enemies || []);
+  const seenRecipes = new Set(meta.data.codex?.recipes || []);
+  const enemies = Object.values(ENEMY_TYPES);
+  const recipes = Object.values(ALCHEMY_RECIPES);
+  const total = enemies.length + recipes.length;
+  const found = enemies.filter((e) => seenEnemies.has(e.id)).length + recipes.filter((r) => seenRecipes.has(r.id)).length;
+  codexProgress.textContent = `${found} / ${total}`;
+
+  codexGrid.innerHTML = '';
+  for (const e of enemies) {
+    const unlocked = seenEnemies.has(e.id);
+    const card = document.createElement('div');
+    card.className = unlocked ? 'codex-card' : 'codex-card locked';
+    card.style.setProperty('--codex-color', e.color);
+    card.innerHTML = `
+      <div class="codex-tag">${e.isBoss ? '★ 大妖ボス' : '百鬼妖怪'}</div>
+      <div class="codex-name">${unlocked ? e.name : '？？？'}</div>
+      <div class="codex-lore">${unlocked ? e.lore : '戦場で出会うと記録されます。'}</div>
+    `;
+    codexGrid.appendChild(card);
+  }
+  for (const r of recipes) {
+    const unlocked = seenRecipes.has(r.id);
+    const card = document.createElement('div');
+    card.className = unlocked ? 'codex-card' : 'codex-card locked';
+    card.style.setProperty('--codex-color', r.color);
+    card.innerHTML = `
+      <div class="codex-tag">水彩混色（${r.formula}）</div>
+      <div class="codex-name">${unlocked ? r.name : '？？？'}</div>
+      <div class="codex-lore">${unlocked ? r.description : '2色の湿った絵具を重ねると解き明かされます。'}</div>
+    `;
+    codexGrid.appendChild(card);
   }
 }
 
@@ -609,6 +690,7 @@ window.addEventListener('keydown', (e) => {
   const modalActive =
     game.state !== 'playing' ||
     !guideModal.classList.contains('hidden') ||
+    !codexModal.classList.contains('hidden') ||
     !atelierModal.classList.contains('hidden') ||
     !galleryModal.classList.contains('hidden');
   if (!modalActive) return;
@@ -746,6 +828,58 @@ btnGuideClose.addEventListener('click', () => {
   document.querySelectorAll('.gp-focus').forEach((el) => el.classList.remove('gp-focus'));
   uiFocusIndex = 0;
   updateGamepadFocusHighlight();
+});
+
+btnCodex.addEventListener('click', () => {
+  renderCodex();
+  codexModal.classList.remove('hidden');
+  uiFocusIndex = 0;
+  lockUiConfirmBriefly(180);
+  updateGamepadFocusHighlight();
+});
+
+btnCodexClose.addEventListener('click', () => {
+  codexModal.classList.add('hidden');
+  document.querySelectorAll('.gp-focus').forEach((el) => el.classList.remove('gp-focus'));
+  uiFocusIndex = getVisibleFocusableButtons().indexOf(btnStart);
+  if (uiFocusIndex < 0) uiFocusIndex = 0;
+  updateGamepadFocusHighlight();
+});
+
+btnVictorySave.addEventListener('click', () => {
+  if (!latestVictoryData) return;
+  meta.saveArtwork({
+    title: latestVictoryData.artworkTitle,
+    date: latestVictoryData.date,
+    stageName: latestVictoryData.stageName,
+    charName: latestVictoryData.charName,
+    time: formatTime(latestVictoryData.elapsed || 0),
+    kills: latestVictoryData.kills || 0,
+    reactions: latestVictoryData.reactions || 0,
+    level: latestVictoryData.level || 1,
+    thumbUrl: latestVictoryData.thumbUrl || latestVictoryData.artworkUrl,
+  });
+  btnVictorySave.disabled = true;
+  btnVictorySave.textContent = 'My画廊に収蔵しました ✓';
+});
+
+btnVictoryEndless.addEventListener('click', () => {
+  victoryModal.classList.add('hidden');
+  document.querySelectorAll('.gp-focus').forEach((el) => el.classList.remove('gp-focus'));
+  game.continueEndless();
+});
+
+btnVictoryTitle.addEventListener('click', () => {
+  victoryModal.classList.add('hidden');
+  hud.classList.add('hidden');
+  audio.stopBgm();
+  game.state = 'title';
+  game.resetState();
+  titleScreen.classList.remove('hidden');
+  syncGoldDisplay();
+  renderSelectors();
+  uiFocusIndex = getVisibleFocusableButtons().indexOf(btnStart);
+  if (uiFocusIndex >= 0) updateGamepadFocusHighlight();
 });
 
 btnPauseTitle.addEventListener('click', () => {

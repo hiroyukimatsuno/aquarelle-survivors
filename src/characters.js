@@ -204,6 +204,18 @@ export function drawYokaiEnemy(ctx, e, player, stamps, elapsed) {
     case 'gilded_monarch':
       drawGildedNineTails(ctx, r, lookA, e, stamps, elapsed);
       break;
+    case 'sakura_dragon':
+      drawSakuraDragon(ctx, r, lookA, e, stamps, elapsed);
+      break;
+    case 'lotus_umibozu':
+      drawLotusUmibozu(ctx, r, lookA, e, stamps, elapsed);
+      break;
+    case 'maple_tengu':
+      drawMapleTengu(ctx, r, lookA, e, stamps, elapsed);
+      break;
+    case 'snow_empress':
+      drawSnowEmpress(ctx, r, lookA, e, stamps, elapsed);
+      break;
     default:
       drawInkFox(ctx, r, lookA, e, stamps, elapsed);
       break;
@@ -701,5 +713,142 @@ function drawGildedNineTails(ctx, r, lookA, e, stamps, elapsed) {
     ctx.fill();
   }
 
+  ctx.restore();
+}
+
+// 7. 春の大ボス：桜龍・花嵐 (Sakura Dragon)
+function drawSakuraDragon(ctx, r, lookA, e, stamps, elapsed) {
+  ctx.save();
+  ctx.rotate(lookA);
+  for (let s = 4; s >= 1; s--) {
+    const sx = -s * r * 0.56;
+    const sy = Math.sin(elapsed * 5.2 - s * 0.85) * r * 0.34;
+    const sr = r * (0.72 - s * 0.09);
+    ctx.fillStyle = rgba(s % 2 === 0 ? PALETTE.sakura : PALETTE.crimson, 0.84);
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = rgba(PALETTE.gold, 0.72);
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+  const head = stamps.getStamp(PALETTE.sakura, 1, 52, { alpha: 0.92, wobble: 0.16, splatters: 3 });
+  const hsz = r * 3.5;
+  ctx.drawImage(head, -hsz / 2, -hsz / 2, hsz, hsz);
+
+  ctx.strokeStyle = PALETTE.gold;
+  ctx.lineWidth = 3;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.1, side * r * 0.45);
+    ctx.quadraticCurveTo(-r * 0.6, side * r * 1.15, -r * 1.05, side * r * 0.95);
+    ctx.stroke();
+    ctx.fillStyle = '#FFF7D6';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.36, side * r * 0.3, r * 0.18, r * 0.09, side * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// 8. 夏の大ボス：蓮海の海坊主 (Lotus Umibozu)
+function drawLotusUmibozu(ctx, r, lookA, e, stamps, elapsed) {
+  const wave = Math.sin(elapsed * 3.2) * 0.08;
+  ctx.save();
+  ctx.strokeStyle = rgba(PALETTE.cerulean, 0.55);
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * (1.12 + wave), 0, Math.PI * 2);
+  ctx.stroke();
+
+  const body = stamps.getStamp(PALETTE.indigo, 3, 56, { alpha: 0.94, wobble: 0.22, splatters: 4 });
+  const bsz = r * 4.0;
+  ctx.drawImage(body, -bsz / 2, -bsz / 2, bsz, bsz);
+
+  const ex = Math.cos(lookA) * r * 0.24;
+  const ey = Math.sin(lookA) * r * 0.24;
+  const px = -Math.sin(lookA) * r * 0.3;
+  const py = Math.cos(lookA) * r * 0.3;
+  ctx.fillStyle = '#FFF3B8';
+  ctx.beginPath();
+  ctx.arc(ex + px, ey + py, r * 0.16, 0, Math.PI * 2);
+  ctx.arc(ex - px, ey - py, r * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// 9. 秋の大ボス：紅葉大天狗 (Maple Tengu)
+function drawMapleTengu(ctx, r, lookA, e, stamps, elapsed) {
+  const flap = 0.72 + Math.sin(elapsed * 7) * 0.25;
+  ctx.save();
+  ctx.rotate(lookA);
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.scale(1, side * flap);
+    ctx.fillStyle = rgba(PALETTE.vermilion, 0.85);
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.2);
+    ctx.quadraticCurveTo(-r * 0.3, r * 1.65, -r * 1.35, r * 1.2);
+    ctx.quadraticCurveTo(-r * 0.7, r * 0.5, 0, r * 0.2);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.gold;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+  const body = stamps.getStamp(PALETTE.crimson, 0, 50, { alpha: 0.92, wobble: 0.18, splatters: 3 });
+  const bsz = r * 3.5;
+  ctx.drawImage(body, -bsz / 2, -bsz / 2, bsz, bsz);
+
+  ctx.fillStyle = PALETTE.inkDeep;
+  ctx.fillRect(-r * 0.28, -r * 0.22, r * 0.4, r * 0.44);
+  ctx.strokeStyle = PALETTE.gold;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-r * 0.28, -r * 0.22, r * 0.4, r * 0.44);
+
+  ctx.fillStyle = '#FFF5CC';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(r * 0.35, side * r * 0.28, r * 0.17, r * 0.08, side * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// 10. 冬の大ボス：墨雪の雪女帝 (Snow Empress)
+function drawSnowEmpress(ctx, r, lookA, e, stamps, elapsed) {
+  ctx.save();
+  ctx.save();
+  ctx.rotate(elapsed * 0.75);
+  ctx.strokeStyle = rgba(PALETTE.cerulean, 0.75);
+  ctx.lineWidth = 2.4;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * r * 1.45, Math.sin(a) * r * 1.45);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  const body = stamps.getStamp('#DCE8F4', 2, 54, { alpha: 0.94, wobble: 0.18, splatters: 3 });
+  const bsz = r * 3.8;
+  ctx.drawImage(body, -bsz / 2, -bsz / 2, bsz, bsz);
+
+  ctx.strokeStyle = rgba(PALETTE.ultramarine, 0.75);
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const ex = Math.cos(lookA) * r * 0.25;
+  const ey = Math.sin(lookA) * r * 0.25;
+  const px = -Math.sin(lookA) * r * 0.24;
+  const py = Math.cos(lookA) * r * 0.24;
+  ctx.fillStyle = PALETTE.indigo;
+  ctx.beginPath();
+  ctx.arc(ex + px, ey + py, r * 0.11, 0, Math.PI * 2);
+  ctx.arc(ex - px, ey - py, r * 0.11, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }

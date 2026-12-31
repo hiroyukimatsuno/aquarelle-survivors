@@ -11,13 +11,24 @@ import { drawPainterPlayer, drawYokaiEnemy } from './characters.js';
 import { GamepadController } from './gamepad.js';
 import { PigmentAlchemySystem } from './alchemy.js';
 import { generateArtworkTitle } from './meta.js';
+import { WatercolorPostGL } from './webgl-post.js';
+import { CalligraphyCutIn } from './cinematics.js';
 
 const WORLD_SIZE = 2800;
 
 export class AquarelleGame {
-  constructor(canvas, audio, callbacks, meta = null) {
+  constructor(canvas, audio, callbacks, meta = null, glCanvas = null) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.glCanvas = glCanvas;
+    this.postGL = glCanvas ? new WatercolorPostGL(glCanvas) : null;
+    if (this.postGL?.enabled) {
+      this.canvas.style.opacity = '0';
+      this.glCanvas.style.display = 'block';
+    } else if (this.glCanvas) {
+      this.glCanvas.style.display = 'none';
+    }
+    this.cutIn = new CalligraphyCutIn();
     this.audio = audio;
     this.callbacks = callbacks;
     this.meta = meta;
@@ -81,6 +92,25 @@ export class AquarelleGame {
     this.pageBonusStacks = 0;
     this.pageFlipFlash = 0;
     this.levelUpCooldown = 0;
+    this.timeScale = 1.0;
+    this.victoryShown = false;
+    this.summerPads = [];
+    this.inSummerPad = false;
+    this.springWindTimer = 0;
+    this.springWindActive = false;
+    this.autumnGustTimer = 14;
+    if (stageDef.id === 'summer') {
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const d = 220 + (i % 3) * 260;
+        this.summerPads.push({
+          x: WORLD_SIZE / 2 + Math.cos(a) * d,
+          y: WORLD_SIZE / 2 + Math.sin(a) * d,
+          radius: 58,
+        });
+      }
+    }
+    this.postGL?.setSeasonTint(stageDef.id);
     this.footstepTimer = 0;
     this.slashSwing = 0;
     this.hitStop = 0;
@@ -223,7 +253,26 @@ export class AquarelleGame {
     this.bannerTimer = 3.2;
   }
 
-  // プレイヤーの合成ステータス計算
+  triggerRippleAtWorld(wx, wy, strength = 1.0) {
+    if (!this.postGL?.enabled) return;
+    const camX = this.camera.x - this.width / 2;
+    const camY = this.camera.y - this.height / 2;
+    const uvX = (wx - camX) / Math.max(1, this.width);
+    const uvY = (wy - camY) / Math.max(1, this.height);
+    if (uvX >= -0.2 && uvX <= 1.2 && uvY >= -0.2 && uvY <= 1.2) {
+      this.postGL.addRipple(uvX, uvY, strength);
+    }
+  }
+
+  triggerDramaticBeat(title, subtitle, seal, accentColor, slowMo = false) {
+    this.cutIn.trigger(title, subtitle, seal, accentColor);
+    if (slowMo) {
+      this.timeScale = 0.24;
+      this.postGL?.triggerMonochromeFlash(0.95);
+      this.triggerRippleAtWorld(this.player.x, this.player.y, 1.4);
+    }
+  }
+
   getStats() {
     const p = this.player.passives;
     const sc = this.player.schools || new Set();
@@ -236,10 +285,11 @@ export class AquarelleGame {
     const pageDamage = this.pageBonusStacks * 0.12;
     const damageMul = 1 + (ch.damageBonus || 0) + (mb.damageBonus || 0) + rapidDamage + pageDamage + (p.fine_brush || 0) * 0.18;
     const cooldownMul = Math.max(
-      0.32,
+      0.3,
       Math.pow(0.89, p.spring_water || 0) *
         (mb.cdMul || 1) *
         (jadeActive ? 0.82 : 1) *
+        (this.inSummerPad ? 0.75 : 1) *
         (sc.has('rapid_stroke') ? 0.8 : 1)
     );
     const areaMul = 1 + (ch.areaBonus || 0) + (p.wide_palette || 0) * 0.16;
@@ -247,6 +297,7 @@ export class AquarelleGame {
       this.player.baseSpeed *
       (mb.speedMul || 1) *
       (sc.has('rapid_stroke') ? 1.15 : 1) *
+      (this.springWindActive ? 1.25 : 1) *
       (1 + (p.swift_step || 0) * 0.12) *
       (jadeActive ? 1.16 : 1) *
       (this.playerInBlight ? 0.78 : 1);
@@ -325,6 +376,11 @@ export class AquarelleGame {
     this.canvas.style.width = `${this.width}px`;
     this.canvas.style.height = `${this.height}px`;
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    if (this.postGL?.enabled) {
+      this.postGL.resize(this.canvas.width, this.canvas.height);
+      this.glCanvas.style.width = `${this.width}px`;
+      this.glCanvas.style.height = `${this.height}px`;
+    }
   }
 
   triggerDash() {
@@ -386,6 +442,12 @@ export class AquarelleGame {
         }
       }
 
+      this.postGL?.update(dt);
+      this.cutIn.update(dt);
+      if (this.timeScale < 1.0) {
+        this.timeScale = Math.min(1.0, this.timeScale + dt * 1.45);
+      }
+
       if (this.state === 'playing') {
         const hasBoss = this.enemies.some((e) => e.isBoss);
         const bgmIntensity = hasBoss ? 2 : this.rushActiveTimer > 0 || this.elapsed > 55 ? 1 : 0;
@@ -396,7 +458,7 @@ export class AquarelleGame {
         if (this.hitStop > 0) {
           this.hitStop -= dt;
         } else {
-          this.update(dt);
+          this.update(dt * this.timeScale);
         }
       } else {
         if (
@@ -404,13 +466,17 @@ export class AquarelleGame {
           this.state === 'levelup' ||
           this.state === 'chest' ||
           this.state === 'school' ||
-          this.state === 'page_complete'
+          this.state === 'page_complete' ||
+          this.state === 'victory'
         ) {
           this.audio.setBgmState(this.selectedStageId, this.audio.bgmIntensity, true);
         }
         this.updateAmbient(dt);
       }
       this.render();
+      if (this.postGL?.enabled) {
+        this.postGL.present(this.canvas, this.elapsed);
+      }
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);
@@ -437,6 +503,7 @@ export class AquarelleGame {
     if (this.levelUpCooldown > 0) this.levelUpCooldown = Math.max(0, this.levelUpCooldown - dt);
 
     this.updateAmbient(dt);
+    this.updateSeasonGimmick(dt);
     const alchemyState = this.alchemy.update(dt, this);
     this.playerInBlight = alchemyState.playerInBlight;
     this.updatePlayer(dt);
@@ -505,7 +572,8 @@ export class AquarelleGame {
 
     if (p.dashTimer > 0) {
       p.dashTimer -= dt;
-      const dashSpeed = stats.speed * 3.45;
+      const winterBoost = this.selectedStageId === 'winter' ? 1.35 : 1.0;
+      const dashSpeed = stats.speed * 3.45 * winterBoost;
       p.vx = p.dashDirX * dashSpeed;
       p.vy = p.dashDirY * dashSpeed;
       p.x = Math.max(64, Math.min(WORLD_SIZE - 64, p.x + p.vx * dt));
@@ -562,6 +630,41 @@ export class AquarelleGame {
     for (let i = p.trail.length - 1; i >= 0; i--) {
       p.trail[i].life -= dt;
       if (p.trail[i].life <= 0) p.trail.splice(i, 1);
+    }
+  }
+
+  // 季節別の空間ギミック更新
+  updateSeasonGimmick(dt) {
+    const stageId = this.selectedStageId;
+    this.inSummerPad = false;
+    this.springWindActive = false;
+
+    if (stageId === 'spring') {
+      // 春：桜吹雪の追い風（16秒周期で6秒間追い風）
+      this.springWindTimer = (this.springWindTimer + dt) % 16;
+      if (this.springWindTimer > 10) {
+        this.springWindActive = true;
+      }
+    } else if (stageId === 'summer') {
+      // 夏：清涼の蓮葉パッドの上でクールダウン-25%＆微回復
+      for (const pad of this.summerPads) {
+        if (Math.hypot(this.player.x - pad.x, this.player.y - pad.y) < pad.radius) {
+          this.inSummerPad = true;
+          this.player.hp = Math.min(this.player.maxHp, this.player.hp + 2.5 * dt);
+          break;
+        }
+      }
+    } else if (stageId === 'autumn') {
+      // 秋：紅葉の烈風（14秒ごとに近くの妖へ朱の顔料を付与！）
+      this.autumnGustTimer -= dt;
+      if (this.autumnGustTimer <= 0) {
+        this.autumnGustTimer = 14;
+        const targets = this.enemies.slice(0, 4);
+        for (const e of targets) {
+          this.alchemy.addWetPigment(e.x, e.y, 44, 'red', this);
+        }
+        this.showBanner('紅葉の烈風 — 紙面に朱色が舞う！');
+      }
     }
   }
 
@@ -714,13 +817,22 @@ export class AquarelleGame {
       this.showBanner('金縁の大妖が現れた');
     }
 
-    // ボス敵
+    // ボス敵（第1幕は金泥の九尾、第2幕以降は各季節の専用最終大ボス！）
     this.bossTimer -= dt;
     if (this.bossTimer <= 0) {
       this.bossCount += 1;
-      this.bossTimer = 115;
-      this.spawnEnemy('gilded_monarch', 1 + (this.bossCount - 1) * 0.85, false);
-      this.showBanner(`第${this.bossCount}幕・金泥の九尾、降臨`);
+      this.bossTimer = 105;
+      const stageDef = STAGES[this.selectedStageId] || STAGES.spring;
+      const bossId = this.bossCount === 1 ? 'gilded_monarch' : stageDef.bossId || 'gilded_monarch';
+      const bossDef = ENEMY_TYPES[bossId];
+      this.spawnEnemy(bossId, 1 + (this.bossCount - 1) * 0.6, false);
+      this.triggerDramaticBeat(
+        `${bossDef.name}、降臨`,
+        `第${this.bossCount}幕 — ${stageDef.name}`,
+        '妖',
+        bossDef.color,
+        false
+      );
       this.audio.playBossBell();
     }
 
@@ -775,6 +887,7 @@ export class AquarelleGame {
 
   spawnEnemyAt(typeId, hpScale, isElite, rawX, rawY) {
     const def = ENEMY_TYPES[typeId];
+    this.meta?.recordEnemy?.(typeId);
     const x = Math.max(70, Math.min(WORLD_SIZE - 70, rawX));
     const y = Math.max(70, Math.min(WORLD_SIZE - 70, rawY));
 
@@ -1630,8 +1743,16 @@ export class AquarelleGame {
 
     if (e.isBoss) {
       this.screenShake = 14;
-      this.showBanner('金泥の九尾を筆下に封じた！');
-      this.audio.playLevelUp();
+      this.triggerDramaticBeat(`${e.def.name}、封筆！`, '大妖を水彩の彼方へ祓った', '封', PALETTE.gold, true);
+      this.audio.playEvolution();
+      if (e.def.isSeasonBoss && !this.victoryShown) {
+        this.victoryShown = true;
+        setTimeout(() => {
+          if (this.state === 'playing') {
+            this.triggerVictory(e.def.name);
+          }
+        }, 900);
+      }
     } else {
       this.audio.playEnemyPop();
     }
@@ -2046,7 +2167,7 @@ export class AquarelleGame {
     if (choice.kind === 'evolution') {
       this.player.evolutions.add(choice.id);
       this.audio.playEvolution();
-      this.showBanner(`極意昇華 — ${choice.name}！`);
+      this.triggerDramaticBeat(choice.name, '極意昇華 — 新たなる奥義', '極', PALETTE.gold, true);
       this.worldPaint.paintSplash(this.player.x, this.player.y, 120, PALETTE.gold, 0.25, 8);
     } else if (choice.kind === 'weapon') {
       this.player.weapons[choice.id] = (this.player.weapons[choice.id] || 0) + 1;
@@ -2061,6 +2182,46 @@ export class AquarelleGame {
     this.state = 'playing';
     this.lastTime = performance.now();
     this.levelUpCooldown = 5.5;
+    this.emitHud();
+  }
+
+  triggerVictory(bossName) {
+    this.state = 'victory';
+    this.audio.playEvolution();
+    const charDef = CHARACTERS[this.selectedCharacterId] || CHARACTERS.traveler;
+    const stageDef = STAGES[this.selectedStageId] || STAGES.spring;
+    const title = `${stageDef.name}・絵巻完成`;
+    const today = new Date().toLocaleDateString('ja-JP');
+    const artwork = this.worldPaint.exportArtworkDataURL(this.player.x, this.player.y, 1100, {
+      title,
+      sub: `${charDef.name}  /  ${today}`,
+    });
+
+    if (this.meta) {
+      this.meta.recordStageClear(stageDef.id);
+      this.meta.awardGoldInk(150);
+    }
+
+    this.callbacks.onVictory?.({
+      bossName,
+      artworkTitle: title,
+      stageName: stageDef.name,
+      charName: charDef.name,
+      date: today,
+      elapsed: this.elapsed,
+      kills: this.kills,
+      reactions: this.alchemy.reactionCount,
+      level: this.player.level,
+      artworkUrl: artwork.pngUrl,
+      thumbUrl: artwork.thumbUrl,
+    });
+  }
+
+  continueEndless() {
+    if (this.state !== 'victory') return;
+    this.state = 'playing';
+    this.lastTime = performance.now();
+    this.showBanner('無限絵巻 — さらなる極彩の境地へ！');
     this.emitHud();
   }
 
@@ -2212,6 +2373,23 @@ export class AquarelleGame {
 
     // 2. 永続水彩キャンバス（風景＋これまでの戦闘で描かれた絵具の滲み）
     ctx.drawImage(this.worldPaint.canvas, 0, 0, WORLD_SIZE, WORLD_SIZE);
+
+    // 2.1. 夏ステージ専用ギミック：清涼の蓮葉パッド
+    if (this.selectedStageId === 'summer' && this.summerPads.length > 0) {
+      for (const pad of this.summerPads) {
+        ctx.save();
+        ctx.fillStyle = rgba(PALETTE.viridian, 0.24);
+        ctx.beginPath();
+        ctx.arc(pad.x, pad.y, pad.radius, 0.22, Math.PI * 2 - 0.22);
+        ctx.lineTo(pad.x, pad.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = rgba(PALETTE.cerulean, 0.55);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
 
     // 2.2. じわっと紙へ滲み広がる過渡水彩ブロブ（Wet Bloom Spreading）
     for (const sb of this.spreadingBlooms) {
@@ -2697,6 +2875,9 @@ export class AquarelleGame {
       ctx.stroke();
       ctx.restore();
     }
+
+    // 19. 書道カットイン演出（大妖降臨・極意昇華・絵巻完走）
+    this.cutIn.render(ctx, this.width, this.height);
 
     ctx.restore();
   }

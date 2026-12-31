@@ -14,6 +14,7 @@ export class AquarelleAudio {
     this.reverbSend = null;
     this.reverbNode = null;
     this.noiseBuffer = null;
+    this.pluckCache = new Map();
 
     this.muted = false;
     this.pentatonic = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99, 880.0];
@@ -161,21 +162,25 @@ export class AquarelleAudio {
     const isBSection = step32 >= 16;
     const volMul = this.bgmDucked ? 0.28 : 1.0;
 
-    // 1. 琴（Koto）の美しいアルペジオ（Aメロ / Bメロで旋律が変化）
+    // 1. Karplus-Strong 物理モデリング琴のアルペジオ（Aメロ / Bメロで旋律が変化）
     const patternA = [0, 2, 4, 5, 4, 2, 3, 1, 0, 4, 6, 5, 4, 3, 2, 1];
     const patternB = [4, 5, 7, 6, 5, 4, 2, 4, 5, 7, 6, 5, 4, 2, 1, 0];
     const arp = isBSection ? patternB : patternA;
     if (step % 2 === 0 || this.bgmIntensity >= 1) {
       const freq = scale[arp[step] % scale.length];
-      this._playKoto(freq, 0.55, 0.032 * volMul, isBSection && step % 4 === 0);
+      this._playKarplusPluck(freq, 0.7, 0.055 * volMul, isBSection && step % 4 === 0 ? 0.994 : 0.99);
     }
 
-    // 2. 篠笛・尺八風の柔らかな空気パッド（8拍ごと）
+    // 2. 篠笛・尺八風の柔らかな空気パッド（8拍ごと）＋ Bメロでビブラート尺八主旋律
     if (step % 8 === 0) {
       const rootIdx = isBSection ? (step === 0 ? 3 : 4) : step === 0 ? 0 : 2;
       const root = scale[rootIdx] * 0.5;
-      this._playFlutePad(root, 1.85, 0.028 * volMul);
-      this._playFlutePad(root * 1.5, 1.6, 0.014 * volMul);
+      this._playFlutePad(root, 1.85, 0.026 * volMul);
+      this._playFlutePad(root * 1.5, 1.6, 0.013 * volMul);
+    }
+    if (isBSection && (step === 0 || step === 4 || step === 8 || step === 12)) {
+      const melodyMap = { 0: 4, 4: 6, 8: 5, 12: 2 };
+      this._playShakuhachi(scale[melodyMap[step] % scale.length], 0.95, 0.03 * volMul);
     }
 
     // 3. 中盤・大群ラッシュ（Intensity >= 1）：二層和太鼓と拍子木
@@ -188,16 +193,123 @@ export class AquarelleAudio {
       }
     }
 
-    // 4. 大妖ボス戦（Intensity === 2）：疾走する三味線風高音リード
+    // 4. 大妖ボス戦（Intensity === 2）：疾走する物理三味線リード
     if (this.bgmIntensity === 2) {
       const bossLead = isBSection
         ? [7, 7, 5, 6, 7, 5, 4, 6, 7, 6, 5, 4, 2, 4, 5, 7]
         : [7, 5, 6, 4, 7, 6, 5, 3, 7, 5, 6, 7, 5, 4, 2, 4];
       const f = scale[bossLead[step] % scale.length] * (step % 4 === 0 ? 1 : 0.5);
-      this._playKoto(f, 0.24, 0.036 * volMul, true);
+      this._playKarplusPluck(f, 0.34, 0.065 * volMul, 0.985);
     }
 
     this.bgmStep += 1;
+  }
+
+  // Karplus-Strong 物理モデリング弦楽器（本物の琴・三味線の弦振動を物理合成）
+  _playKarplusPluck(freq, duration = 0.7, volume = 0.055, damping = 0.992) {
+    if (!this._canPlay()) return;
+    const ctx = this.ctx;
+    const key = `${Math.round(freq * 10)}_${Math.round(damping * 1000)}`;
+    let buffer = this.pluckCache.get(key);
+    if (!buffer) {
+      const sr = ctx.sampleRate;
+      const len = Math.floor(sr * Math.min(1.1, duration));
+      const period = Math.max(16, Math.round(sr / freq));
+      buffer = ctx.createBuffer(1, len, sr);
+      const out = buffer.getChannelData(0);
+      const ring = new Float32Array(period);
+      for (let i = 0; i < period; i++) {
+        ring[i] = Math.random() * 2 - 1;
+      }
+      let idx = 0;
+      for (let i = 0; i < len; i++) {
+        const next = (idx + 1) % period;
+        const val = 0.5 * (ring[idx] + ring[next]) * damping;
+        ring[idx] = val;
+        out[i] = val;
+        idx = next;
+      }
+      if (this.pluckCache.size > 48) {
+        const firstKey = this.pluckCache.keys().next().value;
+        this.pluckCache.delete(firstKey);
+      }
+      this.pluckCache.set(key, buffer);
+    }
+
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    src.connect(gain);
+    this._route(gain, 0.65);
+    src.start(now);
+    src.stop(now + duration + 0.02);
+  }
+
+  // ビブラート＆息ノイズ付き尺八リード
+  _playShakuhachi(freq, duration = 0.9, volume = 0.032) {
+    if (!this._canPlay()) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    // 尺八特有のしゃくり立ち上がり
+    osc.frequency.setValueAtTime(freq * 0.96, now);
+    osc.frequency.exponentialRampToValueAtTime(freq, now + 0.09);
+
+    // 自然なビブラート LFO (5.2Hz)
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.value = 5.2;
+    lfoGain.gain.value = freq * 0.011;
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    this._route(gain, 0.82);
+
+    // ごく薄い息のノイズ（ブレス感）
+    if (this.noiseBuffer) {
+      const breath = ctx.createBufferSource();
+      breath.buffer = this.noiseBuffer;
+      breath.loop = true;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = freq * 2.1;
+      bp.Q.value = 4.5;
+      const bg = ctx.createGain();
+      bg.gain.setValueAtTime(0.0001, now);
+      bg.gain.linearRampToValueAtTime(volume * 0.22, now + 0.12);
+      bg.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.85);
+      breath.connect(bp);
+      bp.connect(bg);
+      this._route(bg, 0.75);
+      breath.start(now);
+      breath.stop(now + duration);
+    }
+
+    osc.start(now);
+    lfo.start(now);
+    osc.stop(now + duration + 0.04);
+    lfo.stop(now + duration + 0.04);
+  }
+
+  // インタラクティブ和音（季節スケールに調和する響き）
+  playHarmonicHit(degree = 0) {
+    if (!this._canPlay()) return;
+    const scale = this.stageScales[this.bgmStage] || this.stageScales.spring;
+    const f = scale[Math.abs(degree) % scale.length] * 2;
+    this._playKarplusPluck(f, 0.4, 0.045, 0.99);
   }
 
   // 琴（Koto）：爪のアタック＋倍音減衰＋微かな押し手ピッチ揺らぎ

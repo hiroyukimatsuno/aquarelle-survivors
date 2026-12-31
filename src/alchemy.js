@@ -243,6 +243,9 @@ export class PigmentAlchemySystem {
     game.worldPaint.paintSplash(x, y, r * 0.66, recipe.color, 0.22, 5);
     game.worldPaint.paintSplash(x + 8, y - 6, r * 0.38, recipe.accent, 0.18, 3);
     game.spawnGoldFlakes?.(x, y, 8);
+    game.triggerRippleAtWorld?.(x, y, 0.95);
+    game.meta?.recordRecipe?.(recipe.id);
+    game.audio.playHarmonicHit?.(this.reactionCount);
     game.addCanvasFill?.(4.5);
 
     // 近くの墨蝕も一気に浄化！

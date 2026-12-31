@@ -84,6 +84,7 @@ export class MetaProgression {
       goldInk: 0,
       upgrades: { atk: 0, hp: 0, cd: 0, xp: 0, spd: 0 },
       gallery: [], // { id, title, date, stageName, charName, time, kills, reactions, level, thumbUrl }
+      codex: { enemies: [], recipes: [], clearedStages: [] },
     };
   }
 
@@ -96,6 +97,11 @@ export class MetaProgression {
         goldInk: Number(parsed.goldInk) || 0,
         upgrades: { atk: 0, hp: 0, cd: 0, xp: 0, spd: 0, ...(parsed.upgrades || {}) },
         gallery: Array.isArray(parsed.gallery) ? parsed.gallery.slice(0, 6) : [],
+        codex: {
+          enemies: Array.isArray(parsed.codex?.enemies) ? parsed.codex.enemies : [],
+          recipes: Array.isArray(parsed.codex?.recipes) ? parsed.codex.recipes : [],
+          clearedStages: Array.isArray(parsed.codex?.clearedStages) ? parsed.codex.clearedStages : [],
+        },
       };
     } catch {
       return this.defaultData();
@@ -170,6 +176,24 @@ export class MetaProgression {
 
   deleteArtwork(id) {
     this.data.gallery = this.data.gallery.filter((item) => item.id !== id);
+    this.save();
+  }
+
+  recordEnemy(enemyId) {
+    if (!enemyId || this.data.codex.enemies.includes(enemyId)) return;
+    this.data.codex.enemies.push(enemyId);
+    this.save();
+  }
+
+  recordRecipe(recipeId) {
+    if (!recipeId || this.data.codex.recipes.includes(recipeId)) return;
+    this.data.codex.recipes.push(recipeId);
+    this.save();
+  }
+
+  recordStageClear(stageId) {
+    if (!stageId || this.data.codex.clearedStages.includes(stageId)) return;
+    this.data.codex.clearedStages.push(stageId);
     this.save();
   }
 }

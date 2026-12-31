@@ -13,6 +13,7 @@
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
+    <canvas id="gl-canvas"></canvas>
 
     <!-- タイトル画面 -->
     <div id="title-screen" class="overlay">
@@ -39,7 +40,8 @@
           <button id="btn-atelier" class="btn-secondary">画室（金泥 <span id="title-gold-ink">0</span>）</button>
           <button id="btn-start" class="btn-primary">筆をとる</button>
           <button id="btn-gallery" class="btn-secondary">My画廊</button>
-          <button id="btn-guide" class="btn-secondary">秘伝書（遊び方）</button>
+          <button id="btn-codex" class="btn-secondary">百鬼図鑑</button>
+          <button id="btn-guide" class="btn-secondary">秘伝書</button>
         </div>
         <div id="gamepad-badge" class="gamepad-badge hidden">🎮 コントローラー接続中</div>
         <div class="controls-hint">
@@ -261,6 +263,40 @@
         </div>
         <div id="atelier-grid" class="atelier-grid"></div>
         <button id="btn-atelier-close" class="btn-primary">画室を出る</button>
+      </div>
+    </div>
+
+    <!-- 絵巻完成（大団円）モーダル -->
+    <div id="victory-modal" class="overlay hidden">
+      <div class="result-box">
+        <div class="scroll-kicker">GRAND FINALE — SCROLL COMPLETE</div>
+        <h2 id="victory-title" class="modal-title">大団円 — 絵巻完成</h2>
+        <p id="victory-sub" class="modal-subtitle">季節の大妖を封じ、見事なる百鬼絵巻を完成させた</p>
+        <div class="artwork-frame">
+          <img id="victory-artwork-preview" alt="完成した絵巻" />
+          <div id="victory-artwork-caption" class="artwork-caption">絵巻完成</div>
+        </div>
+        <div class="gold-earned-banner">完走褒賞：金泥 +150 獲得！</div>
+        <div class="result-actions">
+          <button id="btn-victory-save" class="btn-secondary">My画廊に収蔵</button>
+          <button id="btn-victory-endless" class="btn-primary">無限絵巻へ挑む（続行）</button>
+          <button id="btn-victory-title" class="btn-secondary">画室・タイトルへ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 百鬼水彩図鑑モーダル -->
+    <div id="codex-modal" class="overlay hidden">
+      <div class="meta-panel">
+        <div class="meta-header">
+          <div>
+            <h2 class="modal-title">百鬼水彩図鑑</h2>
+            <p class="modal-subtitle">これまで出会った妖怪と解き明かした混色の記録</p>
+          </div>
+          <div class="gold-pill">収集 <strong id="codex-progress">0 / 16</strong></div>
+        </div>
+        <div id="codex-grid" class="codex-grid"></div>
+        <button id="btn-codex-close" class="btn-primary">図鑑を閉じる</button>
       </div>
     </div>
 
