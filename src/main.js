@@ -590,6 +590,22 @@ function renderPauseSummary() {
 
 // 全UI共通のキーボードナビゲーション（矢印・WASD・Enter・Space・1〜3・Esc）
 window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+
+  // Escapeキーを一元管理（サブモーダル優先 → ポーズトグル）
+  if (k === 'escape') {
+    if (handleUiCancel()) {
+      e.preventDefault();
+      return;
+    }
+    if (game.state === 'playing') {
+      e.preventDefault();
+      game.setPaused(true);
+      return;
+    }
+    return;
+  }
+
   const modalActive =
     game.state !== 'playing' ||
     !guideModal.classList.contains('hidden') ||
@@ -597,16 +613,8 @@ window.addEventListener('keydown', (e) => {
     !galleryModal.classList.contains('hidden');
   if (!modalActive) return;
 
-  const k = e.key.toLowerCase();
   const items = getVisibleFocusableButtons();
   if (items.length === 0) return;
-
-  if (k === 'escape') {
-    if (handleUiCancel()) {
-      e.preventDefault();
-    }
-    return;
-  }
 
   // 1・2・3キーで「彩りの啓示」や「流派開眼」をダイレクト選択
   if (

@@ -261,7 +261,7 @@ export class AquarelleGame {
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
         e.preventDefault();
       }
-      if (k === 'escape' || k === 'p') {
+      if (k === 'p') {
         if (this.state === 'playing') this.setPaused(true);
         else if (this.state === 'paused') this.setPaused(false);
         return;
