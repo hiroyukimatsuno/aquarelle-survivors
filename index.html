@@ -47,21 +47,21 @@
             戦いの軌跡はそのまま一枚の水彩画として和紙に残る。
           </p>
         </div>
+        <div class="title-cta-wrap">
+          <button id="btn-start" class="btn-primary btn-start-hero">▶ 筆をとる（ゲーム開始）</button>
+          <div id="gamepad-badge" class="gamepad-badge hidden">🎮 コントローラー接続中</div>
+        </div>
+
         <div class="watercolor-divider"></div>
 
         <div class="selector-group">
-          <div class="selector-label">一、絵師を選ぶ</div>
+          <div class="selector-label">絵師を選ぶ（そのまま開始OK）</div>
           <div id="char-selector" class="char-selector"></div>
         </div>
 
         <div class="selector-group">
-          <div class="selector-label">二、四季の画題を選ぶ</div>
+          <div class="selector-label">季節のステージを選ぶ</div>
           <div id="stage-selector" class="stage-selector"></div>
-        </div>
-
-        <div class="title-cta-wrap">
-          <button id="btn-start" class="btn-primary btn-start-hero">筆をとる</button>
-          <div id="gamepad-badge" class="gamepad-badge hidden">🎮 コントローラー接続中</div>
         </div>
 
         <div class="title-sub-nav">
@@ -120,8 +120,8 @@
 
         <div class="hud-center">
           <div id="timer-text">00:00</div>
-          <div class="page-progress" title="百鬼画帖：100%で一紙完成（落款・保存・白紙へ頁めくり）">
-            <span id="page-label">第1紙</span>
+          <div class="page-progress" title="100%になると1枚の絵が完成し、保存して新しい白紙へ進めます">
+            <span id="page-label">作品1</span>
             <span class="page-bar"><span id="page-fill"></span></span>
             <span id="page-pct">0%</span>
           </div>
@@ -129,7 +129,7 @@
 
         <div class="hud-right">
           <div class="kills-box" title="水彩の混色反応回数">混色<strong id="reactions-text">0</strong></div>
-          <div class="kills-box">彩画<strong id="kills-text">0</strong></div>
+          <div class="kills-box" title="倒した妖怪の数">撃破<strong id="kills-text">0</strong></div>
           <button id="btn-mute" class="icon-btn" title="音を消す">🔊</button>
           <button id="btn-pause" class="icon-btn" title="一時停止">⏸</button>
         </div>
@@ -139,8 +139,9 @@
         <div class="boss-bar"><div id="boss-hp-fill"></div></div>
       </div>
       <div id="chapter-banner"></div>
-      <button id="dash-widget" class="dash-widget ready" title="縮地の一筆 (Space / 右クリック / コントローラー)">
-        <span class="dash-label">縮地の一筆</span>
+      <div id="onboarding-tip" class="onboarding-tip"></div>
+      <button id="dash-widget" class="dash-widget ready" title="無敵ダッシュ：Space / 右クリック / コントローラー">
+        <span class="dash-label">ダッシュ（縮地）</span>
         <span class="dash-bar"><span id="dash-fill"></span></span>
         <span class="dash-key">Space</span>
       </button>
@@ -149,8 +150,9 @@
     <!-- レベルアップ選択 -->
     <div id="levelup-modal" class="overlay hidden">
       <div id="levelup-panel" class="levelup-panel">
-        <h2 class="modal-title">彩りの啓示</h2>
-        <p id="levelup-subtitle" class="modal-subtitle">新たな彩りを選ぶ（←→ / 1〜3 / Enter / 🎮A）</p>
+        <div class="scroll-kicker">LEVEL UP</div>
+        <h2 class="modal-title">レベルアップ — 彩りの啓示</h2>
+        <p id="levelup-subtitle" class="modal-subtitle">強化を1つ選ぶ（←→ / 1〜3 / Enter / 🎮A）</p>
         <div id="card-container"></div>
       </div>
     </div>

@@ -2390,6 +2390,11 @@ export class AquarelleGame {
         ctx.strokeStyle = rgba(PALETTE.cerulean, 0.55);
         ctx.lineWidth = 2;
         ctx.stroke();
+        ctx.font = '600 12px "Shippori Mincho", "Hiragino Mincho ProN", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = rgba(PALETTE.viridian, 0.82);
+        ctx.fillText('癒', pad.x, pad.y);
         ctx.restore();
       }
     }
@@ -2520,6 +2525,11 @@ export class AquarelleGame {
       ctx.beginPath();
       ctx.arc(-1, -4, 2.5, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.font = '600 11px "Shippori Mincho", "Hiragino Mincho ProN", serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#256B4E';
+      ctx.fillText('全回収', 0, 26);
       ctx.restore();
     }
 
@@ -2562,6 +2572,11 @@ export class AquarelleGame {
       ctx.fillStyle = PALETTE.gold;
       ctx.fillRect(-bw / 2, -2, bw, 3);
       ctx.fillRect(-3, -5, 6, 8);
+
+      ctx.font = '600 11px "Shippori Mincho", "Hiragino Mincho ProN", serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#7C5812';
+      ctx.fillText('宝箱', 0, bh / 2 + 14);
       ctx.restore();
     }
 

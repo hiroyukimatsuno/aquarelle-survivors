@@ -644,6 +644,41 @@ body {
   transform: translateX(-50%) translateY(0);
 }
 
+/* 開始直後15秒の1行オンボーディングガイド（邪魔にならない下部ピル） */
+.onboarding-tip {
+  position: fixed;
+  left: 50%;
+  bottom: calc(26px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(10px);
+  max-width: min(560px, 86vw);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  background: rgba(250, 246, 236, 0.9);
+  border: 1px solid rgba(45, 93, 161, 0.32);
+  border-radius: 999px;
+  padding: 7px 20px;
+  box-shadow: 0 8px 24px rgba(30, 36, 48, 0.12);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.onboarding-tip.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 700px) {
+  .onboarding-tip {
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    font-size: 11.5px;
+    padding: 6px 14px;
+  }
+}
+
 /* 大妖ボス専用HPバー */
 .boss-bar-wrap {
   position: fixed;

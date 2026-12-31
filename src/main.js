@@ -88,6 +88,7 @@ const killsText = document.getElementById('kills-text');
 const reactionsText = document.getElementById('reactions-text');
 const loadoutBar = document.getElementById('loadout-bar');
 const bannerEl = document.getElementById('chapter-banner');
+const onboardingTipEl = document.getElementById('onboarding-tip');
 const bossBarWrap = document.getElementById('boss-bar-wrap');
 const bossNameEl = document.getElementById('boss-name');
 const bossHpFill = document.getElementById('boss-hp-fill');
@@ -252,9 +253,25 @@ const game = new AquarelleGame(
       dashWidget.classList.toggle('ready', dashPct >= 99.5);
 
       const fillPct = Math.max(0, Math.min(100, Math.round(data.canvasFill || 0)));
-      pageLabel.textContent = `第${data.pageNumber || 1}紙`;
+      pageLabel.textContent = `作品${data.pageNumber || 1}`;
       pageFill.style.width = `${fillPct}%`;
       pagePct.textContent = `${fillPct}%`;
+
+      // 開始16秒間の3段階ワンラインガイド（初心者でも迷わない導線）
+      let tip = '';
+      if (data.elapsed < 5.5) {
+        tip = '① 移動だけでOK！攻撃は自動で発動します';
+      } else if (data.elapsed < 11) {
+        tip = '② 青い雫を拾ってレベルアップ ／ Space・右クリックで無敵ダッシュ';
+      } else if (data.elapsed < 16.5) {
+        tip = '③ 違う色の絵具が重なると「混色爆発」！上部の作品100%で1枚完成';
+      }
+      if (tip) {
+        if (onboardingTipEl.textContent !== tip) onboardingTipEl.textContent = tip;
+        onboardingTipEl.classList.add('visible');
+      } else {
+        onboardingTipEl.classList.remove('visible');
+      }
 
       renderLoadout(data.weapons, data.passives, data.evolutions || [], data.schools || []);
     },
@@ -282,7 +299,7 @@ const game = new AquarelleGame(
     },
 
     onLevelUp(level, choices) {
-      levelupSubtitle.textContent = `第 ${level} 筆 — 新たな彩りを選ぶ（←→ / 1〜3 / Enter / 🎮A）`;
+      levelupSubtitle.textContent = `Lv.${level} 到達 — 強化を1つ選ぶ（←→ / 1〜3 / Enter / 🎮A）`;
       cardContainer.innerHTML = '';
 
       choices.forEach((choice, idx) => {
@@ -290,7 +307,11 @@ const game = new AquarelleGame(
         card.className = choice.isEvolution ? 'upgrade-card evolution' : 'upgrade-card';
         card.style.setProperty('--card-accent', choice.color);
         const badgeLabel = choice.isEvolution ? '極意昇華' : choice.isNew ? '新規習得' : `Lv.${choice.nextLevel}`;
-        const kindLabel = choice.isEvolution ? '★ 極意奥義' : choice.kind === 'weapon' ? '水彩技法' : '画材の加護';
+        const kindLabel = choice.isEvolution
+          ? '★ 極意奥義（進化）'
+          : choice.kind === 'weapon'
+            ? '自動攻撃（水彩技法）'
+            : 'パッシブ強化（画材）';
         card.innerHTML = `
           <div class="card-hotkey">${idx + 1}</div>
           <div class="card-badge">${badgeLabel}</div>

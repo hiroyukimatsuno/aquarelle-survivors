@@ -497,13 +497,22 @@ export class PigmentAlchemySystem {
       ctx.globalAlpha = fade * 0.78;
       ctx.drawImage(stamp, b.x - sz / 2, b.y - sz / 2, sz, sz);
 
-      // 不穏な暗紫の縁取り
-      ctx.strokeStyle = rgba(PALETTE.plum, 0.55 * fade);
-      ctx.lineWidth = 2;
+      // 不穏な朱色の警告点滅縁取り（危険な床＆塗り替え対象と一目で分かる）
+      const warnPulse = 0.45 + Math.abs(Math.sin(elapsed * 4.5 + b.seed)) * 0.45;
+      ctx.strokeStyle = rgba(PALETTE.vermilion, warnPulse * fade);
+      ctx.lineWidth = 2.4;
       ctx.setLineDash([7, 5]);
       ctx.beginPath();
       ctx.arc(b.x, b.y, r * 0.92, 0, Math.PI * 2);
       ctx.stroke();
+
+      // 中央に小さな「呪」ラベル（塗り替えて浄化できるサイン）
+      ctx.setLineDash([]);
+      ctx.font = '700 13px "Shippori Mincho", "Hiragino Mincho ProN", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = rgba('#FFE6DE', 0.85 * fade);
+      ctx.fillText('呪', b.x, b.y);
 
       // 浄化が進んでいるときは金泥の進捗アークを表示
       if (b.progress > 0) {
